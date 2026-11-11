@@ -1,0 +1,3151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3D Interactive Portfolio Workspace</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Three.js, OrbitControls & GSAP CDNs -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  <!-- Tone.js CDN for procedural synthesized audio -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+  <!-- Google Fonts (Fredoka for playful headings/badges + Space Grotesk for crisp UI) -->
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      font-family: 'Space Grotesk', sans-serif;
+      background-color: #0c0a09;
+      color: #e2e8f0;
+      user-select: none;
+    }
+
+    h1, h2, h3, button, #brand-logo, #tooltip-text, #modal-icon-badge {
+      font-family: 'Fredoka', sans-serif;
+      letter-spacing: 0.015em;
+    }
+
+    #music-record {
+      animation: music-record-spin 7s linear infinite;
+      animation-play-state: paused;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    #music-player.is-playing #music-record {
+      animation-play-state: running;
+    }
+
+    @keyframes music-record-spin {
+      to { transform: rotate(360deg); }
+    }
+    
+    #canvas-container {
+      width: 100vw;
+      height: 100vh;
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 1;
+    }
+
+    /* Subtle custom scrollbars for modal content */
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.4);
+    }
+  </style>
+</head>
+<body class="bg-stone-950 text-stone-100 overflow-hidden">
+
+  <!-- Top Navigation Header -->
+  <header class="fixed top-0 left-0 w-full z-20 px-6 py-4 flex justify-between items-center pointer-events-none">
+    <div id="brand-logo" class="pointer-events-auto cursor-pointer flex items-center gap-2.5 bg-stone-900/85 backdrop-blur-md px-4 py-2 rounded-xl border border-stone-800 hover:border-amber-500/50 transition-all shadow-xl">
+      <span class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span>
+      <span class="font-bold text-sm tracking-tight text-white">Lucio Neru</span>
+    </div>
+
+    <div class="pointer-events-auto flex items-center gap-2">
+      <button onclick="focusOnObject('laptop')" class="hidden sm:inline-block text-xs font-medium text-stone-300 hover:text-white bg-stone-900/80 hover:bg-stone-800 backdrop-blur-md px-3.5 py-2 rounded-xl border border-stone-800 transition-colors">Projects</button>
+      <button onclick="focusOnObject('poster')" class="hidden sm:inline-block text-xs font-medium text-stone-300 hover:text-white bg-stone-900/80 hover:bg-stone-800 backdrop-blur-md px-3.5 py-2 rounded-xl border border-stone-800 transition-colors">Gallery</button>
+      <button onclick="focusOnObject('shelf')" class="hidden sm:inline-block text-xs font-medium text-stone-300 hover:text-white bg-stone-900/80 hover:bg-stone-800 backdrop-blur-md px-3.5 py-2 rounded-xl border border-stone-800 transition-colors">Skills</button>
+      <button onclick="focusOnObject('lamp')" class="hidden sm:inline-block text-xs font-medium text-stone-300 hover:text-white bg-stone-900/80 hover:bg-stone-800 backdrop-blur-md px-3.5 py-2 rounded-xl border border-stone-800 transition-colors">Contact</button>
+      <button id="reset-cam-btn" class="text-xs font-semibold text-amber-300 hover:text-white bg-amber-950/80 hover:bg-amber-600 backdrop-blur-md px-3.5 py-2 rounded-xl border border-amber-500/30 transition-all shadow-lg">
+        Reset View
+      </button>
+    </div>
+  </header>
+
+  <!-- Interactive 3D Art Gallery Overlay Controls -->
+  <div id="gallery-controls" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-30 flex items-center gap-3 sm:gap-4 bg-stone-900/95 backdrop-blur-xl px-4 sm:px-5 py-3 rounded-2xl border border-stone-700/80 shadow-2xl opacity-0 pointer-events-none translate-y-4 transition-all duration-300">
+    <button onclick="prevGalleryArt()" class="w-10 h-10 rounded-xl bg-stone-800 hover:bg-amber-600 text-stone-200 hover:text-white flex items-center justify-center transition-colors border border-stone-700 hover:border-amber-400" aria-label="Previous Artwork">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"></path></svg>
+    </button>
+
+    <div class="text-center min-w-[170px] sm:min-w-[230px] px-1">
+      <div class="flex items-center justify-center gap-2 mb-0.5">
+        <span id="gallery-counter" class="text-[11px] font-bold text-amber-400 tracking-wider uppercase">1 / 8</span>
+        <span class="text-stone-600">•</span>
+        <span id="gallery-orientation" class="text-[11px] font-semibold text-stone-400 uppercase">Vertical</span>
+      </div>
+      <h3 id="gallery-art-title" class="text-sm sm:text-base font-bold text-white leading-tight">Royal Noah</h3>
+      <p id="gallery-art-desc" class="text-[11px] text-stone-400 truncate max-w-[220px] sm:max-w-[280px]">Original character illustration • Vertical format</p>
+    </div>
+
+    <button onclick="nextGalleryArt()" class="w-10 h-10 rounded-xl bg-stone-800 hover:bg-amber-600 text-stone-200 hover:text-white flex items-center justify-center transition-colors border border-stone-700 hover:border-amber-400" aria-label="Next Artwork">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"></path></svg>
+    </button>
+
+    <div class="h-7 w-px bg-stone-700/80 mx-0.5"></div>
+
+    <button onclick="resetCameraView()" class="px-3 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-xs font-bold text-stone-300 hover:text-white border border-stone-700 transition-colors">
+      Exit
+    </button>
+  </div>
+
+  <!-- Bottom Instruction Hint -->
+  <div id="instruction-hint" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-20 pointer-events-none transition-opacity duration-500">
+    <div class="bg-stone-900/90 backdrop-blur-md text-stone-300 text-xs px-4 py-2 rounded-full border border-stone-700/70 shadow-2xl flex items-center gap-2 whitespace-nowrap">
+      <span>Drag to explore workspace</span>
+      <span class="text-stone-600">•</span>
+      <span>Click objects on desk &amp; wall to view info</span>
+    </div>
+  </div>
+
+  <!-- Secret Easter Egg Toast -->
+  <div id="miku-toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-30 pointer-events-none opacity-0 transition-all duration-500 -translate-y-2">
+    <div class="bg-teal-950/90 backdrop-blur-md text-teal-200 text-xs font-semibold px-4 py-2 rounded-full border border-teal-400/50 shadow-2xl flex items-center gap-2">
+      <span class="w-2 h-2 rounded-full bg-teal-400 animate-ping"></span>
+      <span id="miku-toast-text">Secret Unlocked: Hatsune Miku joined the desk!</span>
+    </div>
+  </div>
+
+  <!-- 3D Canvas Container -->
+  <div id="canvas-container"></div>
+
+  <!-- Interactive Hover Tooltip (Dynamically positioned) -->
+  <div id="tooltip" class="fixed top-0 left-0 z-30 pointer-events-none opacity-0 scale-95 transition-[opacity,transform] duration-150 ease-out will-change-transform">
+    <div class="bg-amber-600/95 backdrop-blur-md text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-lg border border-amber-400/40 whitespace-nowrap flex items-center gap-1.5">
+      <span id="tooltip-text">Inspect Object</span>
+      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+    </div>
+  </div>
+
+  <!-- Content Sidebar / Modal Drawer -->
+  <aside id="info-modal" class="fixed top-0 right-0 h-full w-full sm:w-[480px] z-30 bg-stone-900/95 backdrop-blur-xl border-l border-stone-800 shadow-2xl transform translate-x-full transition-transform duration-500 ease-out flex flex-col">
+    <!-- Modal Header -->
+    <div class="p-6 border-b border-stone-800 flex justify-between items-center bg-stone-950/50">
+      <div class="flex items-center gap-3">
+        <span id="modal-icon-badge" class="w-9 h-9 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 font-bold text-xs tracking-wider">
+          PRJ
+        </span>
+        <div>
+          <h2 id="modal-title" class="text-lg font-bold text-white leading-none">Section Title</h2>
+          <span id="modal-subtitle" class="text-xs text-stone-400 font-medium">Category Subtitle</span>
+        </div>
+      </div>
+      <button id="close-modal-btn" class="w-8 h-8 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-400 hover:text-white flex items-center justify-center transition-colors text-xs font-bold">
+        ESC
+      </button>
+    </div>
+
+    <!-- Modal Body (Dynamic Scrollable Content) -->
+    <div id="modal-body" class="p-6 overflow-y-auto flex-1 custom-scrollbar space-y-6">
+      <!-- Dynamic content inserted via JavaScript -->
+    </div>
+
+    <!-- Modal Footer -->
+    <div class="p-4 border-t border-stone-800/80 bg-stone-950/50 flex justify-between items-center text-xs text-stone-500">
+      <span>Click anywhere outside or hit ESC to exit</span>
+      <button onclick="resetCameraView()" class="text-amber-400 hover:text-amber-300 font-medium">Back to Workspace &rarr;</button>
+    </div>
+  </aside>
+
+  <section id="music-player" class="fixed top-0 right-0 z-40 h-full w-full translate-x-full pointer-events-none transition-transform duration-500 ease-out sm:w-[480px]">
+    <div class="h-full overflow-hidden border-l border-stone-800 bg-stone-900/95 p-5 shadow-2xl backdrop-blur-xl">
+      <div class="relative min-h-full">
+      <div class="absolute right-0 top-0 z-10">
+        <button id="close-music-player" type="button" class="flex h-9 w-9 items-center justify-center rounded-xl bg-stone-800/90 text-sm font-bold text-stone-400 shadow-lg transition-colors hover:bg-stone-700 hover:text-white" aria-label="Close music player">×</button>
+      </div>
+      <div class="absolute left-1/2 top-5 -translate-x-1/2">
+        <div id="music-record" class="relative flex h-[22rem] w-[22rem] max-w-[78vw] max-h-[78vw] items-center justify-center rounded-full border-[18px] border-stone-800/95 bg-[radial-gradient(circle_at_center,#292524_0_3px,#111827_4px_12px,#09090b_13px_100%)] shadow-[0_24px_70px_rgba(0,0,0,0.72)]">
+          <div class="absolute inset-3 rounded-full border border-stone-700/80"></div>
+          <div class="absolute inset-10 rounded-full border border-stone-800"></div>
+          <img src="portfolio-assets/donut-hole-cover.png" alt="Donut Hole cover art" class="relative h-36 w-36 max-w-[32vw] max-h-[32vw] rounded-full border-4 border-amber-300/80 object-cover shadow-2xl">
+          <span class="absolute h-4 w-4 rounded-full bg-stone-950 ring-4 ring-amber-200/80"></span>
+        </div>
+      </div>
+      <div class="absolute left-1/2 top-[25rem] w-full -translate-x-1/2 px-2 py-3">
+        <div class="flex items-center justify-between gap-4 border-b border-white/10 pb-4">
+          <div class="min-w-0">
+            <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-amber-300">Now playing</p>
+            <p class="truncate text-xl font-bold text-white">Donut Hole</p>
+            <p class="text-sm text-stone-400">Hachi</p>
+          </div>
+          <span id="music-source-label" class="text-[10px] uppercase tracking-[0.18em] text-stone-500">Local audio</span>
+        </div>
+      </div>
+      <div class="absolute left-1/2 top-[31rem] w-full -translate-x-1/2 rounded-2xl border border-white/10 bg-stone-950/70 px-5 py-4 shadow-xl backdrop-blur-xl">
+        <div class="flex items-center gap-3">
+          <button id="music-play-toggle" type="button" class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-amber-400 text-stone-950 shadow-lg transition-all hover:scale-105 hover:bg-amber-300" aria-label="Play song">
+            <svg id="music-play-icon" class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 5.14v13.72a1 1 0 0 0 1.52.85l9.26-6.86a1 1 0 0 0 0-1.66l-9.26-6.86A1 1 0 0 0 9 5.14Z"/></svg>
+          </button>
+          <div class="min-w-0 flex-1">
+            <input id="music-progress" type="range" min="0" max="100" value="0" step="0.1" class="h-1.5 w-full cursor-pointer accent-amber-400" aria-label="Song progress">
+            <div class="mt-1 flex justify-between text-[10px] text-stone-500">
+              <span id="music-current-time">0:00</span>
+              <span id="music-duration">0:00</span>
+            </div>
+          </div>
+          <div class="hidden items-center gap-2 text-stone-400 sm:flex">
+            <span class="text-sm">♫</span>
+            <input id="music-volume" type="range" min="0" max="1" value="0.8" step="0.01" class="h-1.5 w-20 cursor-pointer accent-amber-400" aria-label="Volume">
+          </div>
+        </div>
+      </div>
+    </div>
+    <audio id="music-audio" preload="metadata"></audio>
+    </div>
+  </section>
+
+  <!-- 3D Interactive Script -->
+  <script>
+    // --- Global Variables ---
+    let scene, camera, renderer, controls;
+    let raycaster, mouse;
+    let interactiveObjects = [];
+    let hoveredObject = null;
+    let activeSection = null;
+    let autoResetTimer = null;
+    let pointerDownPos = { x: 0, y: 0 };
+    let crystalMesh = null;
+    let mikuGroup = null;
+    let mikuVisible = false;
+    let tooltipEl = null;
+    let tooltipTargetPos = { x: 0, y: 0 };
+    let tooltipCurrentPos = { x: 0, y: 0 };
+    let laptopScreenCanvas = null;
+    let laptopScreenContext = null;
+    let laptopScreenTexture = null;
+    let laptopDisplayMesh = null;
+    let laptopScreenView = 'desktop';
+    let laptopScreenHover = null;
+    let musicAudio = null;
+    let musicAudioSourceUrl = null;
+    let musicPlayerTimer = null;
+    const musicStartSeconds = 177;
+
+    // 3D Gallery Frame References & State
+    let posterFrameMesh = null;
+    let posterArtMesh = null;
+    let posterBadgeSprite = null;
+    let galleryArtworks = [];
+    let currentGalleryIndex = 0;
+
+    // Default Camera State - Cozy compact studio framing
+    const defaultCamPos = new THREE.Vector3(0, 1.98, 2.85);
+    const defaultLookAt = new THREE.Vector3(0, 1.54, -0.35);
+
+    const projectApps = {
+      inventory: {
+        name: "Inventory System",
+        shortName: "Inventory",
+        icon: "▦",
+        accent: "amber",
+        url: "https://inventory-system-rho-virid.vercel.app/",
+        description: "A straightforward web system for organizing products, monitoring stock, and keeping inventory records in one clear interface.",
+        stack: "React · TypeScript · Vite"
+      },
+      wonderzyme: {
+        name: "Wonderzyme Website",
+        shortName: "Wonderzyme",
+        icon: "◈",
+        accent: "teal",
+        url: "https://wonderzyme.vercel.app/",
+        description: "A company website presenting Wonderzyme's brand, services, and business information through a clear responsive experience.",
+        stack: "React · TypeScript · Vite"
+      },
+      cockpit: {
+        name: "Commission Cockpit",
+        shortName: "Cockpit",
+        icon: "⌁",
+        accent: "orange",
+        url: "https://commission-cockpit-tracker.vercel.app/",
+        description: "A dark cockpit-style dashboard for tracking commissions, payments, and pipeline stages.",
+        stack: "React · TypeScript · Vite"
+      },
+      portfolio: {
+        name: "Portfolio Est. 199X",
+        shortName: "Portfolio",
+        icon: "▣",
+        accent: "sky",
+        url: "https://lucio-portfolio-eight.vercel.app/",
+        description: "A retro desktop-inspired portfolio experience with an interactive Portfolio OS interface and nostalgic web controls.",
+        stack: "Interactive UI · Retro web design"
+      }
+    };
+
+    function renderProjectDesktop() {
+      return `
+        <div class="rounded-2xl overflow-hidden border border-stone-700/80 bg-[#24233a] shadow-xl">
+          <div class="flex items-center justify-between px-3 py-2 bg-[#171625] border-b border-white/10">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-300"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+            </div>
+            <span class="text-[10px] font-bold tracking-[0.18em] text-stone-400 uppercase">Lucio OS</span>
+            <span class="text-[10px] text-stone-500">09:24</span>
+          </div>
+          <div class="p-4 min-h-[310px] bg-gradient-to-br from-indigo-950/70 via-[#282442] to-fuchsia-950/35">
+            <p class="text-[10px] uppercase tracking-[0.2em] text-violet-200/70 font-bold mb-4">Projects / Desktop</p>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              ${Object.entries(projectApps).map(([key, app]) => `
+                <button type="button" onclick="openProjectApp('${key}')" class="group flex flex-col items-center gap-2 text-center text-stone-200 hover:text-white">
+                  <span class="w-14 h-14 rounded-2xl bg-white/10 border border-white/15 group-hover:border-amber-300/80 group-hover:bg-white/20 flex items-center justify-center text-2xl text-amber-200 shadow-lg transition-colors">${app.icon}</span>
+                  <span class="text-[11px] leading-tight font-semibold">${app.shortName}</span>
+                </button>
+              `).join("")}
+            </div>
+            <div class="mt-8 rounded-xl bg-black/20 border border-white/10 px-3 py-2 text-[11px] text-violet-100/70">
+              Click an app icon to explore a project window.
+            </div>
+          </div>
+          <div class="flex items-center gap-2 px-3 py-2 bg-[#171625]/90 border-t border-white/10">
+            <span class="px-2 py-1 rounded-md bg-amber-400 text-stone-950 text-[10px] font-black">⌂</span>
+            <span class="text-[10px] text-stone-400">Projects</span>
+            <span class="ml-auto text-[10px] text-stone-500">4 apps installed</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function openProjectApp(key) {
+      const app = projectApps[key];
+      if (!app) return;
+      document.getElementById('modal-body').innerHTML = `
+        <div class="rounded-2xl overflow-hidden border border-stone-700/80 bg-[#24233a] shadow-xl">
+          <div class="flex items-center justify-between px-3 py-2 bg-[#171625] border-b border-white/10">
+            <button type="button" onclick="closeProjectApp()" class="text-xs text-stone-400 hover:text-white transition-colors">← Desktop</button>
+            <span class="text-[10px] font-bold tracking-[0.16em] text-stone-400 uppercase">${app.name}</span>
+            <span class="text-xs text-stone-500">×</span>
+          </div>
+          <div class="p-5 bg-gradient-to-br from-indigo-950/70 via-[#282442] to-fuchsia-950/35 min-h-[310px]">
+            <div class="flex items-start gap-4">
+              <span class="w-16 h-16 shrink-0 rounded-2xl bg-white/10 border border-amber-300/60 flex items-center justify-center text-3xl text-amber-200">${app.icon}</span>
+              <div>
+                <p class="text-[10px] uppercase tracking-[0.18em] text-violet-200/70 font-bold mb-1">Project application</p>
+                <h3 class="text-xl font-bold text-white">${app.name}</h3>
+                <p class="text-xs text-violet-100/70 mt-1">${app.stack}</p>
+              </div>
+            </div>
+            <p class="text-sm text-stone-200 leading-relaxed mt-7">${app.description}</p>
+            <a href="${app.url}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 mt-7 px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-stone-950 text-sm font-bold transition-colors">
+              Launch live project <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </div>
+      `;
+    }
+
+    function closeProjectApp() {
+      document.getElementById('modal-body').innerHTML = renderProjectDesktop();
+    }
+
+    function updateMusicDuration() {
+      if (musicAudio && Number.isFinite(musicAudio.duration)) {
+        document.getElementById('music-duration').textContent = formatMusicTime(musicAudio.duration);
+      }
+    }
+
+    function formatMusicTime(seconds) {
+      const safeSeconds = Math.max(0, Math.floor(Number(seconds) || 0));
+      return `${Math.floor(safeSeconds / 60)}:${String(safeSeconds % 60).padStart(2, '0')}`;
+    }
+
+    function updateMusicControls() {
+      const isPlaying = musicAudio && !musicAudio.paused;
+      const playButton = document.getElementById('music-play-toggle');
+      const playIcon = document.getElementById('music-play-icon');
+      const player = document.getElementById('music-player');
+      playIcon.innerHTML = isPlaying
+        ? '<path d="M7 5.5a1 1 0 0 1 1-1h1.5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-13Zm6.5 0a1 1 0 0 1 1-1H16a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-1.5a1 1 0 0 1-1-1v-13Z"/>'
+        : '<path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l10.26-6.86a1 1 0 0 0 0-1.66L9.52 4.29A1 1 0 0 0 8 5.14Z"/>';
+      playButton.setAttribute('aria-label', isPlaying ? 'Pause song' : 'Play song');
+      player.classList.toggle('is-playing', isPlaying);
+      updateMusicDuration();
+    }
+
+    function updateMusicProgress() {
+      if (!musicAudio) return;
+      const current = musicAudio.currentTime;
+      const duration = musicAudio.duration;
+      if (Number.isFinite(duration) && duration > 0) {
+        document.getElementById('music-progress').value = (current / duration) * 100;
+      }
+      document.getElementById('music-current-time').textContent = formatMusicTime(current);
+    }
+
+    function openMusicPlayer() {
+      const player = document.getElementById('music-player');
+      player.classList.remove('pointer-events-none', 'translate-x-full');
+      player.classList.add('pointer-events-auto', 'translate-x-0');
+      const startAudio = () => {
+        musicAudio.currentTime = musicStartSeconds;
+        musicAudio.play().catch(() => updateMusicControls());
+      };
+      if (musicAudio.readyState >= 1) {
+        startAudio();
+      } else {
+        musicAudio.addEventListener('loadedmetadata', startAudio, { once: true });
+      }
+      clearInterval(musicPlayerTimer);
+      musicPlayerTimer = setInterval(updateMusicProgress, 250);
+    }
+
+    function closeMusicPlayer() {
+      if (musicAudio) {
+        musicAudio.pause();
+        musicAudio.currentTime = 0;
+      }
+      clearInterval(musicPlayerTimer);
+      musicPlayerTimer = null;
+      document.getElementById('music-player').classList.remove('pointer-events-auto', 'translate-x-0');
+      document.getElementById('music-player').classList.add('pointer-events-none', 'translate-x-full');
+      document.getElementById('music-progress').value = 0;
+      document.getElementById('music-current-time').textContent = '0:00';
+      document.getElementById('music-duration').textContent = '0:00';
+      document.getElementById('music-player').classList.remove('is-playing');
+    }
+
+    function setupMusicPlayer() {
+      musicAudio = document.getElementById('music-audio');
+      musicAudio.volume = Number(document.getElementById('music-volume').value);
+      musicAudio.addEventListener('loadedmetadata', updateMusicDuration);
+      musicAudio.addEventListener('play', updateMusicControls);
+      musicAudio.addEventListener('pause', updateMusicControls);
+      musicAudio.addEventListener('ended', () => {
+        updateMusicControls();
+        updateMusicProgress();
+      });
+      fetch('portfolio-assets/donut-hole.mp3')
+        .then(response => {
+          if (!response.ok) throw new Error(`Could not load music file (${response.status})`);
+          return response.blob();
+        })
+        .then(blob => {
+          musicAudioSourceUrl = URL.createObjectURL(blob);
+          musicAudio.src = musicAudioSourceUrl;
+          musicAudio.load();
+        })
+        .catch(error => {
+          console.error('Music player failed to load the local MP3.', error);
+          document.getElementById('music-play-toggle').disabled = true;
+          document.getElementById('music-source-label').textContent = 'Audio unavailable in this deployment';
+          document.getElementById('music-source-label').classList.add('text-amber-300');
+          document.getElementById('music-progress').disabled = true;
+          document.getElementById('music-volume').disabled = true;
+        });
+      document.getElementById('close-music-player').addEventListener('click', () => {
+        closeMusicPlayer();
+        resetCameraView();
+      });
+      document.getElementById('music-play-toggle').addEventListener('click', () => {
+        if (musicAudio.paused) {
+          if (musicAudio.currentTime === 0) musicAudio.currentTime = musicStartSeconds;
+          musicAudio.play().catch(() => updateMusicControls());
+        } else {
+          musicAudio.pause();
+        }
+      });
+      document.getElementById('music-progress').addEventListener('input', (event) => {
+        if (!musicAudio || !Number.isFinite(musicAudio.duration)) return;
+        musicAudio.currentTime = (Number(event.target.value) / 100) * musicAudio.duration;
+        updateMusicProgress();
+      });
+      document.getElementById('music-volume').addEventListener('input', (event) => {
+        musicAudio.volume = Number(event.target.value);
+      });
+    }
+
+    // Interactive Target Definitions & Portfolio Content
+    const targetsData = {
+      laptop: {
+        title: "Design & Development Projects",
+        subtitle: "Interfaces, websites, and interactive prototypes",
+        badge: "PRJ",
+        tooltip: "Inspect Projects (Laptop)",
+        camPos: new THREE.Vector3(0, 1.48, 0.92),
+        lookAt: new THREE.Vector3(0, 1.15, -0.08),
+        content: renderProjectDesktop()
+      },
+      speaker: {
+        title: "Desk Speaker",
+        subtitle: "Donut Hole · Hachi",
+        badge: "♫",
+        tooltip: "Play Donut Hole",
+        camPos: new THREE.Vector3(-1.58, 2.02, 0.18),
+        lookAt: new THREE.Vector3(-1.76, 1.79, -0.62)
+      },
+      about: {
+        title: "About Me",
+        subtitle: "Design, illustration, and front-end development",
+        badge: "BIO",
+        tooltip: "Inspect About Me",
+        camPos: new THREE.Vector3(-0.74, 1.38, 0.88),
+        lookAt: new THREE.Vector3(-0.74, 1.14, 0.08),
+        content: `
+          <div class="space-y-4">
+            <div>
+              <p class="text-lg text-stone-100 leading-snug font-semibold">
+                I design visuals, build interfaces, and draw characters.
+              </p>
+              <p class="text-xs text-stone-300 leading-relaxed mt-2">
+                I'm an Information Technology student and creative designer who enjoys bringing structure, polish, and personality to digital work.
+              </p>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div class="p-2.5 rounded-2xl bg-amber-500/10 border border-amber-500/25">
+                <p class="text-[10px] uppercase tracking-[0.16em] text-amber-300 font-bold">Focus</p>
+                <p class="text-xs text-stone-200 mt-1.5 leading-snug">Graphic design<br />Illustration<br />UI / UX and web</p>
+              </div>
+              <div class="p-2.5 rounded-2xl bg-teal-500/10 border border-teal-400/25">
+                <p class="text-[10px] uppercase tracking-[0.16em] text-teal-300 font-bold">Experience</p>
+                <p class="text-xs text-stone-200 mt-1.5 leading-snug">40+ illustration clients<br />IT and multimedia internships</p>
+              </div>
+            </div>
+            <div class="p-2.5 rounded-2xl bg-stone-800/45 border border-stone-700/70">
+              <p class="text-[10px] uppercase tracking-[0.16em] text-stone-500 font-bold mb-1.5">Internship work</p>
+              <div class="grid grid-cols-2 gap-2 text-[11px] leading-snug">
+                <p class="text-stone-400"><span class="font-semibold text-stone-200">IT Intern</span><br />Web maintenance, digital assets, and IT documentation.</p>
+                <p class="text-stone-400"><span class="font-semibold text-stone-200">Graphic & Multimedia Designer Intern</span><br />Marketing assets, video, campaigns, and events.</p>
+              </div>
+            </div>
+            <div class="p-3 rounded-2xl bg-sky-950/25 border border-sky-500/20">
+              <p class="text-[10px] uppercase tracking-[0.16em] text-sky-300 font-bold mb-2">Development toolkit</p>
+              <div class="flex flex-wrap gap-1.5">
+                <span class="px-2 py-1 rounded-lg bg-stone-700/70 text-[11px] text-stone-200">HTML / CSS</span>
+                <span class="px-2 py-1 rounded-lg bg-stone-700/70 text-[11px] text-stone-200">JavaScript</span>
+                <span class="px-2 py-1 rounded-lg bg-stone-700/70 text-[11px] text-stone-200">React</span>
+                <span class="px-2 py-1 rounded-lg bg-stone-700/70 text-[11px] text-stone-200">Vite</span>
+                <span class="px-2 py-1 rounded-lg bg-stone-700/70 text-[11px] text-stone-200">TypeScript</span>
+                <span class="px-2 py-1 rounded-lg bg-stone-700/70 text-[11px] text-stone-200">SQL</span>
+                <span class="px-2 py-1 rounded-lg bg-stone-700/70 text-[11px] text-stone-200">Three.js</span>
+                <span class="px-2 py-1 rounded-lg bg-stone-700/70 text-[11px] text-stone-200">GSAP</span>
+                <span class="px-2 py-1 rounded-lg bg-stone-700/70 text-[11px] text-stone-200">Tailwind CSS</span>
+                <span class="px-2 py-1 rounded-lg bg-stone-700/70 text-[11px] text-stone-200">Tone.js</span>
+              </div>
+            </div>
+            <div class="p-3 rounded-2xl bg-stone-800/45 border border-stone-700/70">
+              <p class="text-[10px] uppercase tracking-[0.16em] text-stone-500 font-bold mb-2">Creative toolkit</p>
+              <div class="flex flex-wrap gap-1.5">
+                <span class="px-2 py-1 rounded-lg bg-stone-700/70 text-[11px] text-stone-200">MediBang Paint Pro</span>
+                <span class="px-2 py-1 rounded-lg bg-stone-700/70 text-[11px] text-stone-200">Canva</span>
+                <span class="px-2 py-1 rounded-lg bg-stone-700/70 text-[11px] text-stone-200">Filmora</span>
+                <span class="px-2 py-1 rounded-lg bg-stone-700/70 text-[11px] text-stone-200">DaVinci Resolve</span>
+              </div>
+            </div>
+            <div>
+              <p class="text-[10px] uppercase tracking-[0.2em] text-stone-500 font-bold mb-1.5">Connect with me</p>
+              <div class="flex items-center gap-2">
+                <a href="https://x.com/NeruNemuTeto" target="_blank" rel="noopener noreferrer" aria-label="Twitter / X" title="Twitter / X" class="w-10 h-10 rounded-xl bg-stone-800/80 border border-stone-700 flex items-center justify-center text-stone-200 hover:text-white hover:border-stone-300 hover:bg-stone-700 transition-colors">
+                  <svg viewBox="0 0 24 24" class="w-4 h-4 fill-current" aria-hidden="true"><path d="M18.9 2H22l-6.77 7.74L23.2 22h-6.25l-4.9-6.4L6.45 22H3.34l7.24-8.28L2.8 2h6.4l4.43 5.86L18.9 2Zm-1.1 17.8h1.73L8.28 4.1H6.42L17.8 19.8Z"/></svg>
+                </a>
+                <a href="https://www.instagram.com/daledo21/" target="_blank" rel="noopener noreferrer" aria-label="Instagram" title="Instagram" class="w-10 h-10 rounded-xl bg-stone-800/80 border border-stone-700 flex items-center justify-center text-stone-200 hover:text-pink-300 hover:border-pink-400/70 hover:bg-stone-700 transition-colors">
+                  <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.7" r="1" class="fill-current stroke-none"/></svg>
+                </a>
+                <a href="https://www.tiktok.com/@lucioneru21" target="_blank" rel="noopener noreferrer" aria-label="TikTok" title="TikTok" class="w-10 h-10 rounded-xl bg-stone-800/80 border border-stone-700 flex items-center justify-center text-stone-200 hover:text-cyan-300 hover:border-cyan-300/70 hover:bg-stone-700 transition-colors">
+                  <svg viewBox="0 0 24 24" class="w-4 h-4 fill-current" aria-hidden="true"><path d="M15.5 3c.3 2 1.4 3.4 3.5 3.9v3.2c-1.4-.1-2.6-.5-3.6-1.2v6.2c0 3.7-2.5 5.9-6 5.9-3 0-5.2-2.1-5.2-4.8 0-3.1 2.5-5.2 5.8-5.2.3 0 .6 0 .9.1v3.2c-.3-.1-.6-.2-.9-.2-1.3 0-2.3.8-2.3 2 0 1 .8 1.8 1.9 1.8 1.4 0 2.5-.9 2.5-2.8V3h3.4Z"/></svg>
+                </a>
+                <a href="https://vgen.co/NeruNemuTeto" target="_blank" rel="noopener noreferrer" aria-label="VGen" title="VGen" class="w-10 h-10 rounded-xl bg-[#8ee66b]/20 border border-[#8ee66b]/75 flex items-center justify-center text-[#9af278] hover:bg-[#8ee66b]/30 transition-colors">
+                  <span class="text-sm font-black">V</span>
+                </a>
+                <a href="mailto:lucioneru@gmail.com" aria-label="Email" title="Email" class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/35 flex items-center justify-center text-amber-300 hover:bg-amber-500/25 hover:text-amber-200 transition-colors">
+                  <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>
+                </a>
+              </div>
+            </div>
+          </div>
+        `
+      },
+      poster: {
+        title: "Art Gallery",
+        subtitle: "Original Illustrations & Studio Prints",
+        badge: "ART",
+        tooltip: "Open Art Gallery (Wall Frame)",
+        isGallery: true,
+        camPos: new THREE.Vector3(0, 2.55, 0.62),
+        lookAt: new THREE.Vector3(0, 2.55, -1.57),
+        content: ``
+      },
+      shelf: {
+        title: "Technical & Creative Toolkit",
+        subtitle: "Development, design, and multimedia skills",
+        badge: "SKL",
+        tooltip: "Inspect Skills (Crystal)",
+        camPos: new THREE.Vector3(1.15, 1.52, 0.72),
+        lookAt: new THREE.Vector3(1.22, 1.18, -0.26),
+        content: `
+          <div class="space-y-5">
+            <div>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-sky-400 mb-3">Development</h3>
+              <div class="flex flex-wrap gap-2">
+                <span class="px-3 py-1.5 rounded-lg bg-stone-800 border border-stone-700 text-xs font-medium text-stone-200">HTML & CSS</span>
+                <span class="px-3 py-1.5 rounded-lg bg-stone-800 border border-stone-700 text-xs font-medium text-stone-200">JavaScript</span>
+                <span class="px-3 py-1.5 rounded-lg bg-stone-800 border border-stone-700 text-xs font-medium text-stone-200">React</span>
+                <span class="px-3 py-1.5 rounded-lg bg-stone-800 border border-stone-700 text-xs font-medium text-stone-200">Vite</span>
+                <span class="px-3 py-1.5 rounded-lg bg-stone-800 border border-stone-700 text-xs font-medium text-stone-200">TypeScript</span>
+                <span class="px-3 py-1.5 rounded-lg bg-stone-800 border border-stone-700 text-xs font-medium text-stone-200">SQL</span>
+                <span class="px-3 py-1.5 rounded-lg bg-stone-800 border border-stone-700 text-xs font-medium text-stone-200">Three.js</span>
+                <span class="px-3 py-1.5 rounded-lg bg-stone-800 border border-stone-700 text-xs font-medium text-stone-200">GSAP</span>
+                <span class="px-3 py-1.5 rounded-lg bg-stone-800 border border-stone-700 text-xs font-medium text-stone-200">Tailwind CSS</span>
+                <span class="px-3 py-1.5 rounded-lg bg-stone-800 border border-stone-700 text-xs font-medium text-stone-200">Tone.js</span>
+              </div>
+            </div>
+
+            <div>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-amber-400 mb-3">Creative Suite</h3>
+              <div class="flex flex-wrap gap-2">
+                <span class="px-3 py-1.5 rounded-lg bg-stone-800 border border-stone-700 text-xs font-medium text-stone-200">MediBang Paint Pro</span>
+                <span class="px-3 py-1.5 rounded-lg bg-stone-800 border border-stone-700 text-xs font-medium text-stone-200">Canva</span>
+                <span class="px-3 py-1.5 rounded-lg bg-stone-800 border border-stone-700 text-xs font-medium text-stone-200">Wondershare Filmora</span>
+                <span class="px-3 py-1.5 rounded-lg bg-stone-800 border border-stone-700 text-xs font-medium text-stone-200">DaVinci Resolve</span>
+              </div>
+            </div>
+
+            <div class="p-4 rounded-xl bg-sky-950/30 border border-sky-500/20">
+              <p class="text-xs text-sky-200/90 leading-relaxed">
+                I move between building interfaces and drawing characters, using the same habits on both sides: plan the structure, then polish the details.
+              </p>
+            </div>
+          </div>
+        `
+      },
+      lamp: {
+        title: "Send an Inquiry",
+        subtitle: "Freelance, commissions, and creative roles",
+        badge: "MSG",
+        tooltip: "Contact Me (Desk Lamp)",
+        camPos: new THREE.Vector3(-1.05, 1.56, 0.96),
+        lookAt: new THREE.Vector3(-1.22, 1.24, 0.04),
+        content: `
+          <div class="space-y-5">
+            <p class="text-xs text-stone-300 leading-relaxed">
+              Pick the closest inquiry type and add a few details so I can reply with the right information.
+            </p>
+
+            <div class="p-3.5 rounded-xl bg-stone-800/60 border border-stone-700/70 text-xs text-stone-300">
+              <span class="text-stone-500">Email:</span>
+              <a href="mailto:lucioneru@gmail.com" class="text-teal-300 hover:text-teal-200 underline underline-offset-2">lucioneru@gmail.com</a>
+              <span class="text-stone-600 mx-1.5">•</span>
+              <a href="https://vgen.co/NeruNemuTeto" target="_blank" rel="noreferrer" class="text-teal-300 hover:text-teal-200 underline underline-offset-2">VGen commissions ↗</a>
+              <span class="text-stone-600 mx-1.5">•</span>
+              <a href="https://github.com/lucioneru-beep" target="_blank" rel="noreferrer" class="text-teal-300 hover:text-teal-200 underline underline-offset-2">GitHub ↗</a>
+            </div>
+
+            <form id="contact-form" action="mailto:lucioneru@gmail.com" method="post" enctype="text/plain" onsubmit="handleContactSubmit(event)" class="space-y-3.5">
+              <div>
+                <label class="block text-xs font-medium text-stone-400 mb-1">Your Name</label>
+                <input type="text" name="name" required placeholder="Your name" class="w-full px-3.5 py-2 rounded-xl bg-stone-800/80 border border-stone-700 text-sm text-white focus:outline-none focus:border-teal-400" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-stone-400 mb-1">Email Address</label>
+                <input type="email" name="email" required placeholder="you@example.com" class="w-full px-3.5 py-2 rounded-xl bg-stone-800/80 border border-stone-700 text-sm text-white focus:outline-none focus:border-teal-400" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-stone-400 mb-1">Message</label>
+                <textarea name="message" rows="3" required placeholder="Describe your project, role, or commission..." class="w-full px-3.5 py-2 rounded-xl bg-stone-800/80 border border-stone-700 text-sm text-white focus:outline-none focus:border-teal-400"></textarea>
+              </div>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold text-sm transition-colors shadow-lg">
+                Send Message
+              </button>
+            </form>
+
+            <div id="contact-success" class="hidden p-4 rounded-xl bg-teal-950/70 border border-teal-500/40 text-center space-y-1">
+              <p class="text-sm font-bold text-teal-300">Inquiry Ready!</p>
+              <p class="text-xs text-teal-200/80">Your email app should open with the inquiry prepared.</p>
+            </div>
+          </div>
+        `
+      }
+    };
+
+    // --- Initialize 3D Scene ---
+    function init() {
+      const container = document.getElementById('canvas-container');
+      tooltipEl = document.getElementById('tooltip');
+
+      // 1. Scene & Atmosphere
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x141210);
+      scene.fog = new THREE.FogExp2(0x141210, 0.045);
+
+      // 2. Camera Setup
+      camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 40);
+      camera.position.copy(defaultCamPos);
+
+      // 3. Renderer Setup
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.08;
+      container.appendChild(renderer.domElement);
+
+      // 4. OrbitControls Setup (Strictly Bounded Within Compact Studio Room)
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.target.copy(defaultLookAt);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.maxDistance = 3.6;
+      controls.minDistance = 0.25;
+      controls.maxPolarAngle = Math.PI / 2 - 0.06;
+      controls.minPolarAngle = Math.PI / 6;
+      controls.minAzimuthAngle = -Math.PI * 0.24;
+      controls.maxAzimuthAngle = Math.PI * 0.24;
+      controls.enablePan = true;
+      controls.screenSpacePanning = false;
+      controls.panSpeed = 0.65;
+      controls.rotateSpeed = 0.65;
+
+      // 5. Balanced Cozy Studio Lighting Setup (Bright & Warm)
+      const ambientLight = new THREE.AmbientLight(0xfff1e0, 0.42);
+      scene.add(ambientLight);
+
+      const dirLight = new THREE.DirectionalLight(0xffedd5, 0.65);
+      dirLight.position.set(2.5, 4.5, 3.2);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.width = 1024;
+      dirLight.shadow.mapSize.height = 1024;
+      dirLight.shadow.camera.near = 0.5;
+      dirLight.shadow.camera.far = 12;
+      dirLight.shadow.bias = -0.0005;
+      scene.add(dirLight);
+
+      // Warm Wall & Desk Fill Light
+      const wallFillLight = new THREE.PointLight(0xfdba74, 0.85, 7);
+      wallFillLight.position.set(0, 2.75, 0.4);
+      scene.add(wallFillLight);
+
+      // Desk Lamp Spotlight Pool
+      const lampSpot = new THREE.SpotLight(0xfbbf24, 1.8, 5, Math.PI / 3.2, 0.55, 1.2);
+      lampSpot.position.set(-1.15, 1.55, 0.12);
+      lampSpot.target.position.set(-0.35, 0.95, 0.15);
+      scene.add(lampSpot);
+      scene.add(lampSpot.target);
+
+      // Subtle Cyan Accent on Right Side (Skills Crystal)
+      const crystalGlow = new THREE.PointLight(0x38bdf8, 0.65, 3.5);
+      crystalGlow.position.set(1.25, 1.45, -0.15);
+      scene.add(crystalGlow);
+
+      // 6. Raycaster & Pointer Tracking
+      raycaster = new THREE.Raycaster();
+      mouse = new THREE.Vector2(-10, -10);
+
+      // 7. Build Room, Interactive Objects & Secret Miku Figure
+      buildEnvironment();
+      buildInteractiveObjects();
+      mikuGroup = buildMikuFigure();
+      scene.add(mikuGroup);
+
+      // 8. Event Listeners
+      window.addEventListener('resize', onWindowResize);
+      renderer.domElement.addEventListener('pointermove', onPointerMove);
+      window.addEventListener('pointermove', onWindowPointerMove);
+      renderer.domElement.addEventListener('pointerdown', onPointerDown);
+      renderer.domElement.addEventListener('pointerup', onPointerUp);
+
+      document.getElementById('reset-cam-btn').addEventListener('click', resetCameraView);
+      document.getElementById('brand-logo').addEventListener('click', resetCameraView);
+      document.getElementById('close-modal-btn').addEventListener('click', resetCameraView);
+      setupMusicPlayer();
+
+      // Auto-reset camera 0.5s after orbiting if no modal/gallery is active
+      controls.addEventListener('start', () => {
+        if (autoResetTimer) {
+          clearTimeout(autoResetTimer);
+          autoResetTimer = null;
+        }
+      });
+
+      controls.addEventListener('end', () => {
+        if (!activeSection) {
+          if (autoResetTimer) clearTimeout(autoResetTimer);
+          autoResetTimer = setTimeout(() => {
+            if (!activeSection) {
+              resetCameraView();
+            }
+          }, 500);
+        }
+      });
+
+      // Keyboard Navigation (ESC to exit, Left/Right arrows in Gallery)
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && activeSection) {
+          resetCameraView();
+        } else if (activeSection === 'poster') {
+          if (e.key === 'ArrowRight') nextGalleryArt();
+          if (e.key === 'ArrowLeft') prevGalleryArt();
+        }
+      });
+
+      // Redraw 3D text badges once custom Google Font finishes loading
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(refreshFloatingBadges);
+      }
+
+      animate();
+    }
+
+    // --- Helper: Procedural Walnut Wood Grain Texture ---
+    function createWoodTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#4a2c18';
+      ctx.fillRect(0, 0, 512, 512);
+
+      for (let y = 0; y < 512; y += 2) {
+        const wave = Math.sin(y * 0.035) * 14 + Math.cos(y * 0.09) * 5;
+        ctx.strokeStyle = y % 6 === 0 ? 'rgba(28, 14, 6, 0.35)' : 'rgba(110, 68, 38, 0.25)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.bezierCurveTo(170, y + wave, 340, y - wave, 512, y);
+        ctx.stroke();
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    // --- Helper: Procedural Artwork 1 (Vertical - Gumi Dynamic Raised-Arm Pose matching reference) ---
+    function createCustomArtworkTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 720;
+      const ctx = canvas.getContext('2d');
+
+      // Clean Bright White / Soft Cream Studio Backdrop with Subtle Ghosted Silhouette
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, 512, 720);
+
+      // Subtle Faded Duplicate Silhouette in Background (matching reference print effect)
+      ctx.save();
+      ctx.globalAlpha = 0.14;
+      ctx.translate(22, -16);
+      ctx.fillStyle = '#84cc16';
+      ctx.beginPath();
+      ctx.arc(285, 175, 130, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ea580c';
+      ctx.beginPath();
+      ctx.moveTo(90, 120);
+      ctx.lineTo(440, 260);
+      ctx.lineTo(390, 540);
+      ctx.lineTo(120, 480);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Dynamic Raised Right Arm (reaching up to hold the goggles)
+      ctx.fillStyle = '#ffedd5';
+      ctx.strokeStyle = '#3f2305';
+      ctx.lineWidth = 4.5;
+      ctx.beginPath();
+      ctx.moveTo(148, 225);
+      ctx.quadraticCurveTo(95, 135, 138, 68);
+      ctx.quadraticCurveTo(175, 42, 232, 46);
+      ctx.lineTo(234, 76);
+      ctx.quadraticCurveTo(185, 76, 168, 102);
+      ctx.quadraticCurveTo(155, 145, 192, 205);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Raised Right Sleeve (Orange Jacket with Cream Cuff)
+      ctx.fillStyle = '#d97706';
+      ctx.beginPath();
+      ctx.moveTo(155, 255);
+      ctx.quadraticCurveTo(62, 185, 22, 105);
+      ctx.lineTo(86, 65);
+      ctx.quadraticCurveTo(132, 130, 198, 205);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#fef3c7';
+      ctx.beginPath();
+      ctx.moveTo(22, 105);
+      ctx.lineTo(86, 65);
+      ctx.lineTo(104, 88);
+      ctx.lineTo(44, 128);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Left Raised Arm (bent up near shoulder/hair)
+      ctx.fillStyle = '#ffedd5';
+      ctx.beginPath();
+      ctx.moveTo(368, 265);
+      ctx.quadraticCurveTo(432, 240, 452, 200);
+      ctx.quadraticCurveTo(465, 178, 425, 172);
+      ctx.quadraticCurveTo(395, 175, 385, 212);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Open Cropped Orange Jacket Back & Left Sleeve
+      const jacketGrad = ctx.createLinearGradient(80, 220, 440, 480);
+      jacketGrad.addColorStop(0, '#ea580c');
+      jacketGrad.addColorStop(1, '#c2410c');
+      ctx.fillStyle = jacketGrad;
+      ctx.beginPath();
+      ctx.moveTo(145, 240);
+      ctx.quadraticCurveTo(65, 340, 35, 455);
+      ctx.lineTo(95, 430);
+      ctx.lineTo(140, 315);
+      ctx.lineTo(315, 250);
+      ctx.quadraticCurveTo(415, 220, 468, 255);
+      ctx.quadraticCurveTo(455, 355, 382, 415);
+      ctx.lineTo(305, 395);
+      ctx.lineTo(295, 285);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Jacket Yellow-Gold Lapel & Trim
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.moveTo(142, 245);
+      ctx.lineTo(92, 432);
+      ctx.lineTo(72, 438);
+      ctx.lineTo(126, 240);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(302, 385);
+      ctx.lineTo(382, 415);
+      ctx.lineTo(372, 432);
+      ctx.lineTo(294, 400);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Torso / Midriff (Slender Dynamic Tilt)
+      ctx.save();
+      ctx.translate(230, 385);
+      ctx.rotate(-0.18);
+
+      ctx.fillStyle = '#ffedd5';
+      ctx.strokeStyle = '#3f2305';
+      ctx.lineWidth = 4.5;
+      ctx.beginPath();
+      ctx.moveTo(-78, -110);
+      ctx.lineTo(74, -110);
+      ctx.quadraticCurveTo(64, 15, 72, 125);
+      ctx.lineTo(-76, 125);
+      ctx.quadraticCurveTo(-68, 15, -78, -110);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Soft Midriff Shading & Navel
+      ctx.fillStyle = 'rgba(217, 119, 6, 0.16)';
+      ctx.beginPath();
+      ctx.ellipse(-18, 42, 16, 48, 0.08, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-14, 78);
+      ctx.lineTo(-10, 90);
+      ctx.stroke();
+
+      // Cropped Lime-Green Halter Top
+      const topGrad = ctx.createLinearGradient(-80, -90, 80, -10);
+      topGrad.addColorStop(0, '#bef264');
+      topGrad.addColorStop(0.55, '#84cc16');
+      topGrad.addColorStop(1, '#4d7c0f');
+      ctx.fillStyle = topGrad;
+      ctx.strokeStyle = '#3f2305';
+      ctx.lineWidth = 4.5;
+      ctx.beginPath();
+      ctx.moveTo(-42, -112);
+      ctx.lineTo(38, -112);
+      ctx.lineTo(76, -15);
+      ctx.quadraticCurveTo(0, -35, -80, -28);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Highlight Sheen on Top
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+      ctx.beginPath();
+      ctx.ellipse(-28, -58, 22, 12, -0.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Brown Hanging Suspenders with Gold Clasps
+      ctx.fillStyle = '#78350f';
+      ctx.beginPath();
+      ctx.moveTo(-66, -32);
+      ctx.lineTo(-54, -32);
+      ctx.lineTo(-74, 115);
+      ctx.lineTo(-86, 115);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(52, -25);
+      ctx.quadraticCurveTo(42, 55, 8, 118);
+      ctx.lineTo(-4, 114);
+      ctx.quadraticCurveTo(28, 52, 40, -25);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // White Ruffled Waist Trim & Lime-Olive Skirt
+      ctx.fillStyle = '#fef3c7';
+      ctx.beginPath();
+      ctx.moveTo(-82, 112);
+      ctx.lineTo(76, 112);
+      ctx.lineTo(88, 148);
+      ctx.lineTo(-92, 148);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#65a30d';
+      ctx.beginPath();
+      ctx.moveTo(-86, 108);
+      ctx.lineTo(-12, 134);
+      ctx.lineTo(78, 108);
+      ctx.lineTo(132, 325);
+      ctx.lineTo(-124, 325);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Gold Ring Buckle at Waist Center
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(-10, 142, 11, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = '#3f2305';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      ctx.restore();
+
+      // Flowing White Neck Scarf / Cravat with Red Brooch
+      ctx.fillStyle = '#fefce8';
+      ctx.strokeStyle = '#3f2305';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(212, 222);
+      ctx.quadraticCurveTo(256, 245, 304, 218);
+      ctx.lineTo(312, 255);
+      ctx.quadraticCurveTo(275, 295, 252, 312);
+      ctx.lineTo(234, 278);
+      ctx.lineTo(165, 245);
+      ctx.quadraticCurveTo(188, 222, 212, 222);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(246, 248, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Back Hair Locks (Lime-Olive Green)
+      ctx.fillStyle = '#65a30d';
+      ctx.strokeStyle = '#1a2e05';
+      ctx.lineWidth = 4.5;
+      ctx.beginPath();
+      ctx.moveTo(185, 165);
+      ctx.quadraticCurveTo(105, 195, 92, 168);
+      ctx.quadraticCurveTo(118, 232, 195, 218);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(365, 145);
+      ctx.quadraticCurveTo(435, 162, 448, 145);
+      ctx.quadraticCurveTo(428, 215, 345, 225);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Cheerful Tilted Anime Head
+      ctx.save();
+      ctx.translate(278, 168);
+      ctx.rotate(0.14);
+
+      ctx.fillStyle = '#ffedd5';
+      ctx.strokeStyle = '#3f2305';
+      ctx.lineWidth = 4.5;
+      ctx.beginPath();
+      ctx.moveTo(-76, -22);
+      ctx.quadraticCurveTo(-76, 54, 0, 74);
+      ctx.quadraticCurveTo(76, 54, 76, -22);
+      ctx.quadraticCurveTo(76, -92, 0, -92);
+      ctx.quadraticCurveTo(-76, -92, -76, -22);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Rosy Cheeks
+      ctx.fillStyle = 'rgba(251, 113, 133, 0.35)';
+      ctx.beginPath();
+      ctx.ellipse(-44, 18, 14, 8, 0, 0, Math.PI * 2);
+      ctx.ellipse(44, 18, 14, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Expressive Lime-Green Eyes
+      [-36, 36].forEach(ex => {
+        const ey = -4;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.ellipse(ex, ey, 17, 20, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#84cc16';
+        ctx.beginPath();
+        ctx.arc(ex, ey + 2, 13, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#1a2e05';
+        ctx.beginPath();
+        ctx.arc(ex, ey + 2, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(ex - 4, ey - 5, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Open Happy Laughing Mouth with Cute Fang
+      ctx.fillStyle = '#e11d48';
+      ctx.beginPath();
+      ctx.arc(0, 34, 15, 0.05 * Math.PI, 0.95 * Math.PI);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Wispy Layered Lime-Green Bangs
+      const hairGrad = ctx.createLinearGradient(-85, -110, 85, 20);
+      hairGrad.addColorStop(0, '#a3e635');
+      hairGrad.addColorStop(0.6, '#84cc16');
+      hairGrad.addColorStop(1, '#4d7c0f');
+      ctx.fillStyle = hairGrad;
+      ctx.strokeStyle = '#1a2e05';
+      ctx.lineWidth = 4.5;
+      ctx.beginPath();
+      ctx.moveTo(-88, 25);
+      ctx.quadraticCurveTo(-92, -108, 0, -112);
+      ctx.quadraticCurveTo(92, -108, 88, 25);
+      ctx.lineTo(66, -18);
+      ctx.lineTo(48, 8);
+      ctx.lineTo(24, -36);
+      ctx.lineTo(4, 4);
+      ctx.lineTo(-18, -38);
+      ctx.lineTo(-38, 6);
+      ctx.lineTo(-62, -22);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Side Headphone-Goggle Ear Piece
+      ctx.fillStyle = '#e7e5e4';
+      ctx.beginPath();
+      ctx.arc(78, 22, 22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath();
+      ctx.arc(78, 22, 13, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+
+      // Iconic Red-Orange Goggles Tilted on Forehead (held by raised hand)
+      ctx.save();
+      ctx.translate(298, 62);
+      ctx.rotate(0.24);
+
+      ctx.fillStyle = '#e7e5e4';
+      ctx.strokeStyle = '#3f2305';
+      ctx.lineWidth = 4.5;
+      ctx.beginPath();
+      ctx.roundRect(-78, -24, 72, 46, 20);
+      ctx.roundRect(6, -24, 72, 46, 20);
+      ctx.fill();
+      ctx.stroke();
+
+      const lensGrad = ctx.createLinearGradient(-70, -20, 70, 20);
+      lensGrad.addColorStop(0, '#dc2626');
+      lensGrad.addColorStop(0.55, '#f97316');
+      lensGrad.addColorStop(1, '#fde047');
+      ctx.fillStyle = lensGrad;
+      ctx.beginPath();
+      ctx.roundRect(-70, -17, 56, 32, 14);
+      ctx.roundRect(14, -17, 56, 32, 14);
+      ctx.fill();
+
+      ctx.restore();
+
+      // Top-Right Signature Doodle ("LUCIO" with spiral eyes & cat mouth)
+      ctx.strokeStyle = '#1c1917';
+      ctx.lineWidth = 2.6;
+      [454, 482].forEach(sx => {
+        ctx.beginPath();
+        ctx.arc(sx, 24, 10, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(sx, 24, 4.5, 0, Math.PI * 1.5);
+        ctx.stroke();
+      });
+      ctx.beginPath();
+      ctx.arc(464, 38, 4, 0, Math.PI);
+      ctx.arc(472, 38, 4, 0, Math.PI);
+      ctx.stroke();
+
+      ctx.fillStyle = '#1c1917';
+      ctx.font = 'bold 16px "Fredoka", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('LUCIO', 468, 58);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    // --- Helper: Procedural Artwork 2 (Horizontal - Golden Overlook Landscape) ---
+    function createGoldenOverlookArtworkTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 768;
+      canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, 360);
+      skyGrad.addColorStop(0, '#1e1b4b');
+      skyGrad.addColorStop(0.38, '#9a3412');
+      skyGrad.addColorStop(0.75, '#f59e0b');
+      skyGrad.addColorStop(1, '#fef3c7');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, 768, 512);
+
+      // Glowing Setting Sun
+      const sunGrad = ctx.createRadialGradient(540, 235, 10, 540, 235, 120);
+      sunGrad.addColorStop(0, '#ffffff');
+      sunGrad.addColorStop(0.35, '#fde047');
+      sunGrad.addColorStop(1, 'rgba(245, 158, 11, 0)');
+      ctx.fillStyle = sunGrad;
+      ctx.beginPath();
+      ctx.arc(540, 235, 120, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Distant Mountain Range
+      ctx.fillStyle = '#431407';
+      ctx.beginPath();
+      ctx.moveTo(0, 340);
+      ctx.lineTo(140, 210);
+      ctx.lineTo(295, 305);
+      ctx.lineTo(445, 185);
+      ctx.lineTo(615, 290);
+      ctx.lineTo(768, 220);
+      ctx.lineTo(768, 390);
+      ctx.lineTo(0, 390);
+      ctx.closePath();
+      ctx.fill();
+
+      // Midground Ridge
+      ctx.fillStyle = '#290d05';
+      ctx.beginPath();
+      ctx.moveTo(0, 370);
+      ctx.lineTo(210, 275);
+      ctx.lineTo(420, 355);
+      ctx.lineTo(640, 265);
+      ctx.lineTo(768, 335);
+      ctx.lineTo(768, 430);
+      ctx.lineTo(0, 430);
+      ctx.closePath();
+      ctx.fill();
+
+      // Reflective Lake
+      const lakeGrad = ctx.createLinearGradient(0, 360, 0, 512);
+      lakeGrad.addColorStop(0, '#f59e0b');
+      lakeGrad.addColorStop(0.5, '#78350f');
+      lakeGrad.addColorStop(1, '#1c1917');
+      ctx.fillStyle = lakeGrad;
+      ctx.fillRect(0, 365, 768, 147);
+
+      // Shimmering Water Ripples
+      ctx.fillStyle = 'rgba(254, 243, 199, 0.45)';
+      for (let i = 0; i < 16; i++) {
+        const y = 374 + i * 8;
+        const w = 130 - i * 5;
+        ctx.fillRect(540 - w / 2 + Math.sin(i) * 12, y, w, 2.5);
+      }
+
+      // Foreground Pine Silhouettes
+      ctx.fillStyle = '#0c0a09';
+      [65, 115, 695].forEach((tx, idx) => {
+        const h = idx === 1 ? 150 : 125;
+        ctx.beginPath();
+        ctx.moveTo(tx, 512 - h - 40);
+        ctx.lineTo(tx - 32, 512);
+        ctx.lineTo(tx + 32, 512);
+        ctx.closePath();
+        ctx.fill();
+      });
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    // --- Helper: Procedural Artwork 3 (Vertical - Neon Vocaloid Poster) ---
+    function createCyberDivaArtworkTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 720;
+      const ctx = canvas.getContext('2d');
+
+      const bgGrad = ctx.createLinearGradient(0, 0, 512, 720);
+      bgGrad.addColorStop(0, '#0f172a');
+      bgGrad.addColorStop(0.55, '#134e4a');
+      bgGrad.addColorStop(1, '#042f2e');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, 512, 720);
+
+      // Neon Halo Ring
+      ctx.strokeStyle = '#2dd4bf';
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.arc(256, 260, 155, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#f43f5e';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(256, 260, 174, 0.15 * Math.PI, 1.35 * Math.PI);
+      ctx.stroke();
+
+      // Twin-tails Silhouette
+      ctx.fillStyle = '#2dd4bf';
+      ctx.beginPath();
+      ctx.moveTo(165, 220);
+      ctx.quadraticCurveTo(60, 340, 88, 565);
+      ctx.quadraticCurveTo(145, 460, 185, 300);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(347, 220);
+      ctx.quadraticCurveTo(452, 340, 424, 565);
+      ctx.quadraticCurveTo(367, 460, 327, 300);
+      ctx.closePath();
+      ctx.fill();
+
+      // Stylized Head & Hair Fringe
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(256, 250, 82, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#5eead4';
+      ctx.beginPath();
+      ctx.arc(256, 238, 86, Math.PI, Math.PI * 2);
+      ctx.lineTo(315, 275);
+      ctx.lineTo(280, 245);
+      ctx.lineTo(256, 280);
+      ctx.lineTo(232, 245);
+      ctx.lineTo(197, 275);
+      ctx.closePath();
+      ctx.fill();
+
+      // Pink Hair Ribbons
+      ctx.fillStyle = '#f43f5e';
+      ctx.fillRect(156, 185, 32, 38);
+      ctx.fillRect(324, 185, 32, 38);
+
+      // Equalizer Bars at Bottom
+      for (let i = 0; i < 18; i++) {
+        const bh = 35 + Math.abs(Math.sin(i * 0.65)) * 95;
+        ctx.fillStyle = i % 3 === 0 ? '#f43f5e' : '#2dd4bf';
+        ctx.fillRect(34 + i * 25, 680 - bh, 16, bh);
+      }
+
+      // Bold "01" Graphic Badge
+      ctx.fillStyle = 'rgba(244, 63, 94, 0.9)';
+      ctx.font = 'bold 42px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('01 // SYNTH', 38, 68);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    // --- Helper: Procedural Artwork 4 (Horizontal - Starlit Studio Rooftop) ---
+    function createStarlitRooftopArtworkTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 768;
+      canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+
+      const nightGrad = ctx.createLinearGradient(0, 0, 0, 512);
+      nightGrad.addColorStop(0, '#090d16');
+      nightGrad.addColorStop(0.55, '#1e1b4b');
+      nightGrad.addColorStop(1, '#312e81');
+      ctx.fillStyle = nightGrad;
+      ctx.fillRect(0, 0, 768, 512);
+
+      // Crescent Moon
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.arc(165, 115, 42, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#111428';
+      ctx.beginPath();
+      ctx.arc(182, 106, 36, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Twinkling Stars
+      ctx.fillStyle = '#ffffff';
+      for (let i = 0; i < 55; i++) {
+        const sx = (i * 137) % 750 + 10;
+        const sy = (i * 79) % 270 + 15;
+        const r = (i % 3) * 0.9 + 1;
+        ctx.beginPath();
+        ctx.arc(sx, sy, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // City Skyline Buildings with Warm Lit Windows
+      const buildings = [
+        { x: 20, w: 95, h: 210 },
+        { x: 125, w: 115, h: 265 },
+        { x: 255, w: 85, h: 190 },
+        { x: 355, w: 130, h: 295 },
+        { x: 500, w: 105, h: 230 },
+        { x: 620, w: 128, h: 255 }
+      ];
+
+      buildings.forEach((b, bi) => {
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(b.x, 512 - b.h, b.w, b.h);
+        for (let wy = 512 - b.h + 18; wy < 490; wy += 24) {
+          for (let wx = b.x + 14; wx < b.x + b.w - 18; wx += 22) {
+            if ((wx + wy + bi) % 3 !== 0) {
+              ctx.fillStyle = (wx + bi) % 2 === 0 ? '#fbbf24' : '#38bdf8';
+              ctx.fillRect(wx, wy, 10, 12);
+            }
+          }
+        }
+      });
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    // --- Helper: Procedural Laptop Screen Texture ---
+    function createLaptopScreenTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 320;
+      const ctx = canvas.getContext('2d');
+      laptopScreenCanvas = canvas;
+      laptopScreenContext = ctx;
+      laptopScreenTexture = new THREE.CanvasTexture(canvas);
+      drawLaptopDesktop();
+      return laptopScreenTexture;
+    }
+
+    function drawLaptopDesktop() {
+      if (!laptopScreenContext || !laptopScreenTexture) return;
+      const ctx = laptopScreenContext;
+      ctx.fillStyle = '#24233a';
+      ctx.fillRect(0, 0, 512, 320);
+      ctx.fillStyle = '#171625';
+      ctx.fillRect(0, 0, 512, 24);
+      ['#ef4444', '#f59e0b', '#10b981'].forEach((col, idx) => {
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(16 + idx * 14, 12, 4, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.fillStyle = '#c4b5fd';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.fillText('LU CIO OS  /  PROJECTS', 24, 48);
+      const apps = Object.values(projectApps);
+      apps.forEach((app, index) => {
+        const x = 56 + index * 112;
+        const isHovered = laptopScreenHover === `app:${index}`;
+        ctx.fillStyle = isHovered ? 'rgba(251,191,36,0.32)' : 'rgba(255,255,255,0.12)';
+        ctx.fillRect(x, 76, 64, 64);
+        ctx.strokeStyle = isHovered ? '#fef3c7' : '#fcd34d';
+        ctx.lineWidth = isHovered ? 3 : 1;
+        ctx.strokeRect(x, 76, 64, 64);
+        ctx.fillStyle = '#fde68a';
+        ctx.font = 'bold 28px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(app.icon, x + 32, 115);
+        ctx.fillStyle = '#f5f5f4';
+        ctx.font = '11px sans-serif';
+        ctx.fillText(app.shortName, x + 32, 158);
+      });
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#171625';
+      ctx.fillRect(0, 282, 512, 38);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(16, 290, 22, 22);
+      ctx.fillStyle = '#a8a29e';
+      ctx.font = '11px sans-serif';
+      ctx.fillText('Click an app above to open a project', 50, 305);
+      laptopScreenTexture.needsUpdate = true;
+      laptopScreenView = 'desktop';
+    }
+
+    function drawLaptopProject(key) {
+      if (!laptopScreenContext || !laptopScreenTexture || !projectApps[key]) return;
+      const ctx = laptopScreenContext;
+      const app = projectApps[key];
+      ctx.fillStyle = '#24233a';
+      ctx.fillRect(0, 0, 512, 320);
+      ctx.fillStyle = '#171625';
+      ctx.fillRect(0, 0, 512, 24);
+      const desktopHovered = laptopScreenHover === 'desktop';
+      ctx.fillStyle = desktopHovered ? '#fcd34d' : '#fbbf24';
+      ctx.fillRect(12, 3, 106, 18);
+      ctx.fillStyle = '#1c1917';
+      ctx.font = 'bold 10px sans-serif';
+      ctx.fillText('← DESKTOP', 25, 16);
+      ctx.fillStyle = '#fde68a';
+      ctx.font = 'bold 18px sans-serif';
+      ctx.fillText(app.icon + '  ' + app.name, 28, 64);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '13px sans-serif';
+      const words = app.description.split(' ');
+      let line = '';
+      let y = 104;
+      words.forEach(word => {
+        if ((line + word).length > 50) {
+          ctx.fillText(line, 28, y);
+          line = '';
+          y += 22;
+        }
+        line += word + ' ';
+      });
+      ctx.fillText(line, 28, y);
+      ctx.fillStyle = '#a5b4fc';
+      ctx.font = '11px sans-serif';
+      ctx.fillText(app.stack, 28, 190);
+      const liveHovered = laptopScreenHover === 'live';
+      ctx.fillStyle = liveHovered ? '#fde68a' : '#fbbf24';
+      ctx.fillRect(28, 220, 160, 34);
+      ctx.fillStyle = '#1c1917';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.fillText('OPEN LIVE PROJECT ↗', 43, 242);
+      ctx.fillStyle = '#171625';
+      ctx.fillRect(0, 282, 512, 38);
+      ctx.font = '11px sans-serif';
+      ctx.fillStyle = '#a8a29e';
+      ctx.fillText('Use the upper-left button to return', 18, 305);
+      laptopScreenTexture.needsUpdate = true;
+      laptopScreenView = key;
+    }
+
+    // --- Helper: Floating 3D Text Badge ---
+    function createFloatingTextBadge(text, accentColor = '#f59e0b') {
+      const canvas = document.createElement('canvas');
+      canvas.width = 360;
+      canvas.height = 96;
+      const ctx = canvas.getContext('2d');
+
+      drawBadgeCanvas(ctx, canvas.width, canvas.height, text, accentColor);
+
+      const texture = new THREE.CanvasTexture(canvas);
+      const material = new THREE.SpriteMaterial({ map: texture, transparent: true });
+      const sprite = new THREE.Sprite(material);
+      sprite.scale.set(0.76, 0.20, 1);
+      sprite.userData.badgeText = text;
+      sprite.userData.accentColor = accentColor;
+      return sprite;
+    }
+
+    function drawBadgeCanvas(ctx, w, h, text, accentColor) {
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = 'rgba(28, 25, 23, 0.92)';
+      ctx.strokeStyle = accentColor;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(14, 16, 332, 64, 32);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = accentColor;
+      ctx.beginPath();
+      ctx.arc(46, 48, 8, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#fef3c7';
+      ctx.font = 'bold 26px "Fredoka", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, 192, 50);
+    }
+
+    function refreshFloatingBadges() {
+      scene.traverse((obj) => {
+        if (obj.isSprite && obj.userData && obj.userData.badgeText && obj.material.map) {
+          const canvas = obj.material.map.image;
+          const ctx = canvas.getContext('2d');
+          drawBadgeCanvas(ctx, canvas.width, canvas.height, obj.userData.badgeText, obj.userData.accentColor);
+          obj.material.map.needsUpdate = true;
+        }
+      });
+    }
+
+    // --- Build Compact, Cozy Studio Room + Realistic Left & Right Wall Decorations ---
+    function buildEnvironment() {
+      const woodTex = createWoodTexture();
+
+      // Floor
+      const floorGeo = new THREE.PlaneGeometry(12, 12);
+      const floorMat = new THREE.MeshStandardMaterial({
+        color: 0x1c1917,
+        roughness: 0.85,
+        metalness: 0.1
+      });
+      const floor = new THREE.Mesh(floorGeo, floorMat);
+      floor.rotation.x = -Math.PI / 2;
+      floor.receiveShadow = true;
+      scene.add(floor);
+
+      // Back Studio Wall (Pulled slightly closer for a tighter, less spacious feel)
+      const wallMat = new THREE.MeshStandardMaterial({
+        color: 0x292524,
+        roughness: 0.9
+      });
+      const backWall = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 5.2), wallMat);
+      backWall.position.set(0, 2.4, -1.65);
+      backWall.receiveShadow = true;
+      scene.add(backWall);
+
+      // Left & Right Enclosed Walls (Closer together at x = ±1.92 for an intimate studio nook)
+      const sideWallGeo = new THREE.PlaneGeometry(5.0, 5.2);
+      const leftWall = new THREE.Mesh(sideWallGeo, wallMat);
+      leftWall.position.set(-1.92, 2.4, 0.4);
+      leftWall.rotation.y = Math.PI / 2;
+      leftWall.receiveShadow = true;
+      scene.add(leftWall);
+
+      const rightWall = new THREE.Mesh(sideWallGeo, wallMat);
+      rightWall.position.set(1.92, 2.4, 0.4);
+      rightWall.rotation.y = -Math.PI / 2;
+      rightWall.receiveShadow = true;
+      scene.add(rightWall);
+
+      // Architectural Corner Trim Pillars
+      const cornerMat = new THREE.MeshStandardMaterial({ color: 0x1c1917, roughness: 0.8 });
+      [-1.89, 1.89].forEach(cx => {
+        const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.11, 4.8, 0.11), cornerMat);
+        pillar.position.set(cx, 2.4, -1.61);
+        scene.add(pillar);
+      });
+
+      // Vertical Wood Acoustic Slat Panels on Back Wall
+      const slatMat = new THREE.MeshStandardMaterial({ color: 0x3b2214, roughness: 0.75 });
+      for (let x = -1.72; x <= 1.72; x += 0.22) {
+        const slat = new THREE.Mesh(new THREE.BoxGeometry(0.075, 3.6, 0.04), slatMat);
+        slat.position.set(x, 2.05, -1.62);
+        slat.receiveShadow = true;
+        scene.add(slat);
+      }
+
+      // Desk Tabletop (Snugger 3.25m width fitting neatly inside the compact studio nook)
+      const deskTopGeo = new THREE.BoxGeometry(3.25, 0.1, 1.42);
+      const deskTopMat = new THREE.MeshStandardMaterial({
+        map: woodTex,
+        roughness: 0.55,
+        metalness: 0.08
+      });
+      const deskTop = new THREE.Mesh(deskTopGeo, deskTopMat);
+      deskTop.position.set(0, 0.9, -0.08);
+      deskTop.castShadow = true;
+      deskTop.receiveShadow = true;
+      scene.add(deskTop);
+
+      // Desk Legs (Matte Dark Steel)
+      const legMat = new THREE.MeshStandardMaterial({ color: 0x1c1917, metalness: 0.6, roughness: 0.4 });
+      const legPositions = [
+        [-1.45, 0.45, -0.62],
+        [1.45, 0.45, -0.62],
+        [-1.45, 0.45, 0.48],
+        [1.45, 0.45, 0.48]
+      ];
+      legPositions.forEach(pos => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.9, 0.08), legMat);
+        leg.position.set(...pos);
+        leg.castShadow = true;
+        scene.add(leg);
+      });
+
+      // Desk Mat (Warm Charcoal Felt)
+      const matGeo = new THREE.BoxGeometry(1.52, 0.012, 0.68);
+      const matMat = new THREE.MeshStandardMaterial({ color: 0x262322, roughness: 0.92 });
+      const deskMat = new THREE.Mesh(matGeo, matMat);
+      deskMat.position.set(0, 0.956, 0.04);
+      deskMat.receiveShadow = true;
+      scene.add(deskMat);
+
+      // Build Realistic Left & Right Wall Studio Props
+      buildSideWallDecor(deskTopMat);
+    }
+
+    // --- Helper: Build Realistic, Recognizable Studio Items on Left & Right Walls ---
+    function buildSideWallDecor(woodMat) {
+      // ================= LEFT WALL (x = -1.92) =================
+      const leftShelfX = -1.77;
+
+      // 1. Two Floating Wooden Shelves with Matte Steel L-Brackets
+      const bracketMat = new THREE.MeshStandardMaterial({ color: 0x1c1917, metalness: 0.7, roughness: 0.35 });
+      [2.22, 1.62].forEach(sy => {
+        const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.035, 1.15), woodMat);
+        shelf.position.set(leftShelfX, sy, -0.35);
+        shelf.castShadow = true;
+        shelf.receiveShadow = true;
+        scene.add(shelf);
+
+        [-0.78, 0.08].forEach(bz => {
+          const vArm = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.14, 0.025), bracketMat);
+          vArm.position.set(-1.90, sy - 0.08, bz);
+          const hArm = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.02, 0.025), bracketMat);
+          hArm.position.set(-1.80, sy - 0.025, bz);
+          scene.add(vArm, hArm);
+        });
+      });
+
+      // 2. Top Left Shelf: Row of Realistic Hardcover Books
+      const bookPalette = [0xb45309, 0x0f766e, 0x991b1b, 0x1e3a8a, 0x4d7c0f];
+      const pageMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.85 });
+      bookPalette.forEach((col, i) => {
+        const bh = 0.24 + (i % 3) * 0.025;
+        const bt = 0.038;
+        const bd = 0.18;
+        const bookGroup = new THREE.Group();
+
+        const coverMat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.65 });
+        const spine = new THREE.Mesh(new THREE.BoxGeometry(0.015, bh, bt), coverMat);
+        spine.position.set(bd / 2, 0, 0);
+
+        const frontCover = new THREE.Mesh(new THREE.BoxGeometry(bd, bh, 0.006), coverMat);
+        frontCover.position.set(0, 0, bt / 2 - 0.003);
+        const backCover = new THREE.Mesh(new THREE.BoxGeometry(bd, bh, 0.006), coverMat);
+        backCover.position.set(0, 0, -bt / 2 + 0.003);
+
+        const pages = new THREE.Mesh(new THREE.BoxGeometry(bd - 0.016, bh - 0.014, bt - 0.012), pageMat);
+        pages.position.set(-0.004, 0, 0);
+
+        bookGroup.add(spine, frontCover, backCover, pages);
+        bookGroup.position.set(leftShelfX + 0.01, 2.238 + bh / 2, -0.78 + i * 0.044);
+        scene.add(bookGroup);
+      });
+
+      // 3. Top Left Shelf: Realistic Terracotta Potted Succulent Plant
+      const potGroup = new THREE.Group();
+      const pot = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.082, 0.062, 0.125, 20),
+        new THREE.MeshStandardMaterial({ color: 0xc2410c, roughness: 0.78 })
+      );
+      const potRim = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.088, 0.086, 0.024, 20),
+        new THREE.MeshStandardMaterial({ color: 0x9a3412, roughness: 0.75 })
+      );
+      potRim.position.y = 0.055;
+
+      const soil = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.076, 0.076, 0.01, 18),
+        new THREE.MeshStandardMaterial({ color: 0x291d16, roughness: 0.95 })
+      );
+      soil.position.y = 0.052;
+      potGroup.add(pot, potRim, soil);
+
+      const leafMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.45 });
+      for (let p = 0; p < 8; p++) {
+        const angle = (p / 8) * Math.PI * 2;
+        const petal = new THREE.Mesh(new THREE.SphereGeometry(0.028, 10, 10), leafMat);
+        petal.scale.set(1.6, 0.55, 0.85);
+        petal.position.set(Math.cos(angle) * 0.036, 0.075, Math.sin(angle) * 0.036);
+        petal.rotation.y = -angle;
+        petal.rotation.z = 0.35;
+        potGroup.add(petal);
+      }
+      potGroup.position.set(leftShelfX + 0.01, 2.30, 0.02);
+      scene.add(potGroup);
+
+      // 4. Lower Left Shelf: Two-Way Studio Monitor Speaker
+      const speakerGroup = new THREE.Group();
+      const cabinet = new THREE.Mesh(
+        new THREE.BoxGeometry(0.20, 0.31, 0.22),
+        new THREE.MeshStandardMaterial({ color: 0x1c1917, roughness: 0.45 })
+      );
+      const frontBaffle = new THREE.Mesh(
+        new THREE.BoxGeometry(0.012, 0.29, 0.20),
+        new THREE.MeshStandardMaterial({ color: 0x292524, roughness: 0.55 })
+      );
+      frontBaffle.position.x = 0.098;
+
+      const wooferRim = new THREE.Mesh(
+        new THREE.TorusGeometry(0.056, 0.008, 10, 24),
+        new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.6, roughness: 0.3 })
+      );
+      wooferRim.rotation.y = Math.PI / 2;
+      wooferRim.position.set(0.105, -0.045, 0);
+
+      const wooferCone = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.054, 0.02, 0.018, 22),
+        new THREE.MeshStandardMaterial({ color: 0x0c0a09, roughness: 0.6 })
+      );
+      wooferCone.rotation.z = -Math.PI / 2;
+      wooferCone.position.set(0.10, -0.045, 0);
+
+      const tweeter = new THREE.Mesh(
+        new THREE.SphereGeometry(0.022, 16, 16),
+        new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.7, roughness: 0.25 })
+      );
+      tweeter.position.set(0.102, 0.075, 0);
+
+      speakerGroup.add(cabinet, frontBaffle, wooferRim, wooferCone, tweeter);
+      [cabinet, frontBaffle, wooferRim, wooferCone, tweeter].forEach(part => {
+        part.userData = { sectionKey: 'speaker', baseEmissiveIntensity: 0, groupRoot: speakerGroup };
+        interactiveObjects.push(part);
+      });
+      speakerGroup.position.set(leftShelfX + 0.01, 1.792, -0.65);
+      speakerGroup.rotation.y = -0.22;
+      scene.add(speakerGroup);
+
+      // 5. Lower Left Shelf: SECRET CLICKABLE RETRO TEAL CASSETTE DECK ("01" Miku Tribute)
+      const secretGroup = new THREE.Group();
+      const boxGeo = new THREE.BoxGeometry(0.19, 0.22, 0.25);
+      const boxMat = new THREE.MeshStandardMaterial({
+        color: 0x14b8a6,
+        emissive: 0x0f766e,
+        emissiveIntensity: 0.28,
+        roughness: 0.3,
+        metalness: 0.3
+      });
+      const secretBox = new THREE.Mesh(boxGeo, boxMat);
+      secretBox.userData = { sectionKey: 'secret_miku', baseEmissiveIntensity: 0.28 };
+      interactiveObjects.push(secretBox);
+      secretGroup.add(secretBox);
+
+      const grill = new THREE.Mesh(
+        new THREE.BoxGeometry(0.012, 0.08, 0.16),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.6 })
+      );
+      grill.position.set(0.096, 0.035, 0);
+      secretGroup.add(grill);
+
+      // Glowing Pink/Magenta "01" Decal Plate
+      const miku01Canvas = document.createElement('canvas');
+      miku01Canvas.width = 128;
+      miku01Canvas.height = 64;
+      const m01Ctx = miku01Canvas.getContext('2d');
+      m01Ctx.clearRect(0, 0, 128, 64);
+      m01Ctx.font = 'bold 44px "Fredoka", sans-serif';
+      m01Ctx.textAlign = 'center';
+      m01Ctx.textBaseline = 'middle';
+      m01Ctx.shadowColor = '#f43f5e';
+      m01Ctx.shadowBlur = 10;
+      m01Ctx.fillStyle = '#fb7185';
+      m01Ctx.fillText('01', 64, 34);
+
+      const miku01Tex = new THREE.CanvasTexture(miku01Canvas);
+      const miku01Plate = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.085, 0.044),
+        new THREE.MeshBasicMaterial({ map: miku01Tex, transparent: true })
+      );
+      miku01Plate.rotation.y = Math.PI / 2;
+      miku01Plate.position.set(0.098, -0.048, -0.052);
+      secretGroup.add(miku01Plate);
+
+      [-0.045, 0.015].forEach(rz => {
+        const reel = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.022, 0.022, 0.012, 16),
+          new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0xf43f5e, emissiveIntensity: 0.45 })
+        );
+        reel.rotation.z = Math.PI / 2;
+        reel.position.set(0.096, 0.035, rz);
+        secretGroup.add(reel);
+      });
+
+      const handle = new THREE.Mesh(
+        new THREE.BoxGeometry(0.035, 0.016, 0.14),
+        new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7 })
+      );
+      handle.position.set(0, 0.12, 0);
+      secretGroup.add(handle);
+
+      secretGroup.position.set(leftShelfX + 0.02, 1.748, -0.05);
+      secretGroup.rotation.y = -0.18;
+      scene.add(secretGroup);
+
+      // 6. Left Wall: Realistic Articulated Brass & Matte-Black Wall Sconce
+      const sconceGroup = new THREE.Group();
+      const wallPlate = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.068, 0.068, 0.02, 20),
+        new THREE.MeshStandardMaterial({ color: 0x1c1917, metalness: 0.7, roughness: 0.3 })
+      );
+      wallPlate.rotation.z = -Math.PI / 2;
+      wallPlate.position.set(-1.90, 2.68, -0.25);
+
+      const brassArm = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.01, 0.01, 0.18, 12),
+        new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.85, roughness: 0.25 })
+      );
+      brassArm.rotation.z = -Math.PI / 3;
+      brassArm.position.set(-1.83, 2.72, -0.25);
+
+      const shade = new THREE.Mesh(
+        new THREE.ConeGeometry(0.085, 0.12, 20, 1, true),
+        new THREE.MeshStandardMaterial({ color: 0x292524, side: THREE.DoubleSide, roughness: 0.4 })
+      );
+      shade.position.set(-1.76, 2.71, -0.25);
+
+      const bulb = new THREE.Mesh(
+        new THREE.SphereGeometry(0.03, 12, 12),
+        new THREE.MeshBasicMaterial({ color: 0xfef08a })
+      );
+      bulb.position.set(-1.76, 2.68, -0.25);
+
+      sconceGroup.add(wallPlate, brassArm, shade, bulb);
+      scene.add(sconceGroup);
+
+      // ================= RIGHT WALL (x = +1.92) =================
+      const rightArtGroup = new THREE.Group();
+      const outerFrame = new THREE.Mesh(
+        new THREE.BoxGeometry(0.045, 0.74, 0.96),
+        new THREE.MeshStandardMaterial({ color: 0x3b2214, roughness: 0.55 })
+      );
+      const matBoard = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.86, 0.64),
+        new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.85 })
+      );
+      matBoard.rotation.y = -Math.PI / 2;
+      matBoard.position.x = -0.024;
+
+      const landscapeArt = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.76, 0.54),
+        new THREE.MeshStandardMaterial({
+          map: createGoldenOverlookArtworkTexture(),
+          roughness: 0.35
+        })
+      );
+      landscapeArt.rotation.y = -Math.PI / 2;
+      landscapeArt.position.x = -0.026;
+
+      rightArtGroup.add(outerFrame, matBoard, landscapeArt);
+      rightArtGroup.position.set(1.89, 2.28, -0.35);
+      scene.add(rightArtGroup);
+
+      // Detailed Vinyl Record Display + Matching Record Sleeve
+      const vinylGroup = new THREE.Group();
+      const vinylDisc = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.185, 0.185, 0.008, 36),
+        new THREE.MeshStandardMaterial({ color: 0x09090b, roughness: 0.18, metalness: 0.75 })
+      );
+      vinylDisc.rotation.z = Math.PI / 2;
+
+      const grooveRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.08, 0.165, 36),
+        new THREE.MeshBasicMaterial({ color: 0x27272a, side: THREE.DoubleSide })
+      );
+      grooveRing.rotation.y = -Math.PI / 2;
+      grooveRing.position.x = -0.005;
+
+      const vinylLabel = new THREE.Mesh(
+        new THREE.CircleGeometry(0.062, 24),
+        new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.4 })
+      );
+      vinylLabel.rotation.y = -Math.PI / 2;
+      vinylLabel.position.x = -0.006;
+
+      const spindleHole = new THREE.Mesh(
+        new THREE.CircleGeometry(0.01, 14),
+        new THREE.MeshBasicMaterial({ color: 0x1c1917 })
+      );
+      spindleHole.rotation.y = -Math.PI / 2;
+      spindleHole.position.x = -0.007;
+
+      const sleeve = new THREE.Mesh(
+        new THREE.BoxGeometry(0.012, 0.36, 0.36),
+        new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.65 })
+      );
+      sleeve.position.set(0.008, -0.02, -0.14);
+
+      vinylGroup.add(sleeve, vinylDisc, grooveRing, vinylLabel, spindleHole);
+      vinylGroup.position.set(1.89, 1.66, 0.12);
+      scene.add(vinylGroup);
+
+      // Second Vinyl Record Display (Placed horizontally beside the first one on the right wall, spaced further and lowered)
+      const rightVinylGroup = new THREE.Group();
+      const rightVinylDisc = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.185, 0.185, 0.008, 36),
+        new THREE.MeshStandardMaterial({ color: 0x09090b, roughness: 0.18, metalness: 0.75 })
+      );
+      rightVinylDisc.rotation.z = Math.PI / 2;
+
+      const rightGrooveRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.08, 0.165, 36),
+        new THREE.MeshBasicMaterial({ color: 0x27272a, side: THREE.DoubleSide })
+      );
+      rightGrooveRing.rotation.y = -Math.PI / 2;
+      rightGrooveRing.position.x = -0.005;
+
+      const rightVinylLabel = new THREE.Mesh(
+        new THREE.CircleGeometry(0.062, 24),
+        new THREE.MeshStandardMaterial({ color: 0x0f766e, roughness: 0.4 })
+      );
+      rightVinylLabel.rotation.y = -Math.PI / 2;
+      rightVinylLabel.position.x = -0.006;
+
+      const rightSpindleHole = new THREE.Mesh(
+        new THREE.CircleGeometry(0.01, 14),
+        new THREE.MeshBasicMaterial({ color: 0x1c1917 })
+      );
+      rightSpindleHole.rotation.y = -Math.PI / 2;
+      rightSpindleHole.position.x = -0.007;
+
+      const rightSleeve = new THREE.Mesh(
+        new THREE.BoxGeometry(0.012, 0.36, 0.36),
+        new THREE.MeshStandardMaterial({ color: 0x115e59, roughness: 0.65 })
+      );
+      rightSleeve.position.set(0.008, -0.02, -0.14);
+
+      rightVinylGroup.add(rightSleeve, rightVinylDisc, rightGrooveRing, rightVinylLabel, rightSpindleHole);
+      rightVinylGroup.position.set(1.89, 1.66, -0.42);
+      scene.add(rightVinylGroup);
+    }
+
+    // --- Initialize 3D Art Gallery Collection ---
+    function loadGalleryTexture(path) {
+      return new THREE.TextureLoader().load(
+        path,
+        (texture) => {
+          texture.encoding = THREE.LinearEncoding;
+          texture.minFilter = THREE.LinearMipmapLinearFilter;
+          texture.magFilter = THREE.LinearFilter;
+          texture.generateMipmaps = true;
+        },
+        undefined,
+        (error) => console.error(`Unable to load gallery artwork: ${path}`, error)
+      );
+    }
+
+    function initGalleryArtworks() {
+      galleryArtworks = [
+        {
+          title: "Royal Noah",
+          desc: "Digital artwork from Lucio's illustration portfolio • Vertical format",
+          orientation: "Vertical",
+          width: 0.92,
+          height: 1.28,
+          badgeY: 3.34,
+          texture: loadGalleryTexture("portfolio-assets/art-works/ART----.png")
+        },
+        {
+          title: "Gumi",
+          desc: "Original character illustration • Vertical format",
+          orientation: "Vertical",
+          width: 0.92,
+          height: 1.28,
+          badgeY: 3.34,
+          texture: loadGalleryTexture("portfolio-assets/art-works/gumi-new.png")
+        },
+        {
+          title: "Prieston",
+          desc: "Original character illustration • Vertical format",
+          orientation: "Vertical",
+          width: 0.92,
+          height: 1.28,
+          badgeY: 3.34,
+          texture: loadGalleryTexture("portfolio-assets/art-works/teto-new.png")
+        },
+        {
+          title: "Natsuki",
+          desc: "Original character illustration • Vertical format",
+          orientation: "Vertical",
+          width: 0.92,
+          height: 1.28,
+          badgeY: 3.34,
+          texture: loadGalleryTexture("portfolio-assets/art-works/natsuki-new.png")
+        },
+        {
+          title: "Natsuki",
+          desc: "Original character illustration • Vertical format",
+          orientation: "Vertical",
+          width: 0.92,
+          height: 1.28,
+          badgeY: 3.34,
+          texture: loadGalleryTexture("portfolio-assets/art-works/natsuki-silly-new.png")
+        },
+        {
+          title: "Noah",
+          desc: "Digital artwork from Lucio's illustration portfolio • Vertical format",
+          orientation: "Vertical",
+          width: 0.92,
+          height: 1.28,
+          badgeY: 3.34,
+          texture: loadGalleryTexture("portfolio-assets/art-works/noah-3.png")
+        },
+        {
+          title: "Yan Sim Vocaloid",
+          desc: "Digital artwork from Lucio's illustration portfolio • Vertical format",
+          orientation: "Vertical",
+          width: 0.92,
+          height: 1.28,
+          badgeY: 3.34,
+          texture: loadGalleryTexture("portfolio-assets/art-works/yan-sim-vocaloid.png")
+        },
+        {
+          title: "Yumemi",
+          desc: "Digital artwork from Lucio's illustration portfolio • Vertical format",
+          orientation: "Vertical",
+          width: 0.92,
+          height: 1.28,
+          badgeY: 3.34,
+          texture: loadGalleryTexture("portfolio-assets/art-works/yumemi.png")
+        }
+      ];
+    }
+
+    // --- Switch Artwork & Smoothly Morph Frame Between Vertical and Horizontal ---
+    function setGalleryArtwork(index, animate = true) {
+      if (!galleryArtworks.length || !posterFrameMesh || !posterArtMesh) return;
+      currentGalleryIndex = (index + galleryArtworks.length) % galleryArtworks.length;
+      const art = galleryArtworks[currentGalleryIndex];
+
+      document.getElementById('gallery-counter').textContent = `${currentGalleryIndex + 1} / ${galleryArtworks.length}`;
+      document.getElementById('gallery-orientation').textContent = art.orientation;
+      document.getElementById('gallery-art-title').textContent = art.title;
+      document.getElementById('gallery-art-desc').textContent = art.desc;
+
+      posterArtMesh.material.map = art.texture;
+      posterArtMesh.material.color.setRGB(1, 1, 1);
+      posterArtMesh.material.opacity = 1;
+      posterArtMesh.material.transparent = false;
+      posterArtMesh.material.fog = false;
+      posterArtMesh.material.toneMapped = false;
+      posterArtMesh.material.needsUpdate = true;
+
+      const baseFrameW = 0.92;
+      const baseFrameH = 1.28;
+      const baseArtW = 0.80;
+      const baseArtH = 1.16;
+
+      const targetFrameScaleX = art.width / baseFrameW;
+      const targetFrameScaleY = art.height / baseFrameH;
+      const targetArtScaleX = (art.width - 0.12) / baseArtW;
+      const targetArtScaleY = (art.height - 0.12) / baseArtH;
+
+      if (animate) {
+        gsap.to(posterFrameMesh.scale, {
+          x: targetFrameScaleX,
+          y: targetFrameScaleY,
+          duration: 0.55,
+          ease: "power3.out"
+        });
+        gsap.to(posterArtMesh.scale, {
+          x: targetArtScaleX,
+          y: targetArtScaleY,
+          duration: 0.55,
+          ease: "power3.out"
+        });
+        if (posterBadgeSprite) {
+          gsap.to(posterBadgeSprite.position, {
+            y: art.badgeY,
+            duration: 0.55,
+            ease: "power3.out"
+          });
+        }
+        if (activeSection === 'poster') {
+          const targetCamZ = art.orientation === 'Horizontal' ? 0.85 : 0.62;
+          gsap.to(camera.position, {
+            x: 0,
+            y: 2.55,
+            z: targetCamZ,
+            duration: 0.65,
+            ease: "power3.out"
+          });
+        }
+      } else {
+        posterFrameMesh.scale.set(targetFrameScaleX, targetFrameScaleY, 1);
+        posterArtMesh.scale.set(targetArtScaleX, targetArtScaleY, 1);
+        if (posterBadgeSprite) posterBadgeSprite.position.y = art.badgeY;
+      }
+    }
+
+    function nextGalleryArt() {
+      setGalleryArtwork(currentGalleryIndex + 1, true);
+    }
+
+    function prevGalleryArt() {
+      setGalleryArtwork(currentGalleryIndex - 1, true);
+    }
+
+    // --- Build Interactive Portfolio Objects ---
+    function buildInteractiveObjects() {
+      // 1. LAPTOP (Projects)
+      const laptopGroup = new THREE.Group();
+      const baseGeo = new THREE.BoxGeometry(0.68, 0.024, 0.46);
+      const aluminumMat = new THREE.MeshStandardMaterial({
+        color: 0xd6d3d1,
+        metalness: 0.72,
+        roughness: 0.25
+      });
+      const laptopBase = new THREE.Mesh(baseGeo, aluminumMat);
+      laptopBase.castShadow = true;
+      laptopBase.userData = { sectionKey: 'laptop', baseEmissiveIntensity: 0, groupRoot: laptopGroup };
+      interactiveObjects.push(laptopBase);
+      laptopGroup.add(laptopBase);
+
+      const kbGeo = new THREE.BoxGeometry(0.58, 0.005, 0.24);
+      const kbMat = new THREE.MeshStandardMaterial({ color: 0x1c1917, roughness: 0.8 });
+      const keyboard = new THREE.Mesh(kbGeo, kbMat);
+      keyboard.position.set(0, 0.013, -0.04);
+      keyboard.userData = { sectionKey: 'laptop', baseEmissiveIntensity: 0, groupRoot: laptopGroup };
+      interactiveObjects.push(keyboard);
+      laptopGroup.add(keyboard);
+
+      const screenPivot = new THREE.Group();
+      screenPivot.position.set(0, 0.012, -0.22);
+      screenPivot.rotation.x = -0.22;
+
+      const lidGeo = new THREE.BoxGeometry(0.68, 0.44, 0.016);
+      const lidMesh = new THREE.Mesh(lidGeo, aluminumMat);
+      lidMesh.position.set(0, 0.22, 0);
+      lidMesh.castShadow = true;
+      lidMesh.userData = { sectionKey: 'laptop', baseEmissiveIntensity: 0, groupRoot: laptopGroup };
+      interactiveObjects.push(lidMesh);
+      screenPivot.add(lidMesh);
+
+      const screenTex = createLaptopScreenTexture();
+      const displayGeo = new THREE.PlaneGeometry(0.64, 0.40);
+      const displayMat = new THREE.MeshStandardMaterial({
+        map: screenTex,
+        emissiveMap: screenTex,
+        emissive: 0xffffff,
+        emissiveIntensity: 0.65,
+        roughness: 0.2
+      });
+      const displayMesh = new THREE.Mesh(displayGeo, displayMat);
+      displayMesh.position.set(0, 0.22, 0.009);
+      displayMesh.userData = { sectionKey: 'laptop', baseEmissiveIntensity: 0.65, groupRoot: laptopGroup };
+      interactiveObjects.push(displayMesh);
+      laptopDisplayMesh = displayMesh;
+      screenPivot.add(displayMesh);
+
+      laptopGroup.add(screenPivot);
+      laptopGroup.position.set(0, 0.965, 0.04);
+      scene.add(laptopGroup);
+
+      // 2. ABOUT ME DESK CHARACTER
+      const aboutGroup = new THREE.Group();
+      const dollShirtMat = new THREE.MeshStandardMaterial({ color: 0x4f7890, roughness: 0.82 });
+      const dollPantsMat = new THREE.MeshStandardMaterial({ color: 0x303b5f, roughness: 0.86 });
+      const dollFaceMat = new THREE.MeshStandardMaterial({ color: 0xffe6c9, roughness: 0.9 });
+      const dollHairMat = new THREE.MeshStandardMaterial({ color: 0x17151b, roughness: 0.58 });
+      const dollEyeMat = new THREE.MeshStandardMaterial({ color: 0x7d6a9c, roughness: 0.42 });
+
+      const dollBody = new THREE.Mesh(new THREE.SphereGeometry(0.145, 16, 12), dollShirtMat);
+      dollBody.position.y = 0.24;
+      dollBody.scale.set(1, 0.9, 0.78);
+      dollBody.castShadow = true;
+      dollBody.userData = { sectionKey: 'about', baseEmissiveIntensity: 0, groupRoot: aboutGroup };
+      interactiveObjects.push(dollBody);
+
+      const dollHead = new THREE.Mesh(new THREE.SphereGeometry(0.18, 20, 14), dollFaceMat);
+      dollHead.position.y = 0.535;
+      dollHead.scale.set(1, 0.95, 0.86);
+      dollHead.castShadow = true;
+      dollHead.userData = { sectionKey: 'about', baseEmissiveIntensity: 0, groupRoot: aboutGroup };
+      interactiveObjects.push(dollHead);
+
+      const dollHair = new THREE.Mesh(new THREE.SphereGeometry(0.185, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.52), dollHairMat);
+      dollHair.position.set(0, 0.59, 0);
+      dollHair.scale.set(1.02, 0.9, 0.88);
+      dollHair.castShadow = true;
+
+      const eyeGeo = new THREE.SphereGeometry(0.036, 12, 8);
+      const leftEye = new THREE.Mesh(eyeGeo, dollEyeMat);
+      leftEye.position.set(-0.07, 0.54, 0.155);
+      leftEye.scale.set(0.95, 1, 0.3);
+      const rightEye = leftEye.clone();
+      rightEye.position.x = 0.078;
+
+      const armGeo = new THREE.CylinderGeometry(0.026, 0.032, 0.14, 10);
+      const leftArm = new THREE.Mesh(armGeo, dollShirtMat);
+      leftArm.position.set(-0.14, 0.24, 0);
+      leftArm.rotation.z = -0.28;
+      const rightArm = leftArm.clone();
+      rightArm.position.x = 0.14;
+      rightArm.rotation.z = 0.28;
+
+      const legGeo = new THREE.CylinderGeometry(0.038, 0.045, 0.13, 10);
+      const leftLeg = new THREE.Mesh(legGeo, dollPantsMat);
+      leftLeg.position.set(-0.07, 0.07, 0);
+      const rightLeg = leftLeg.clone();
+      rightLeg.position.x = 0.07;
+
+      aboutGroup.add(
+        dollBody, dollHead, dollHair, leftEye, rightEye,
+        leftArm, rightArm, leftLeg, rightLeg
+      );
+      [
+        dollHair, leftEye, rightEye, leftArm, rightArm, leftLeg, rightLeg
+      ].forEach(part => {
+        part.userData = { sectionKey: 'about', baseEmissiveIntensity: 0, groupRoot: aboutGroup };
+        interactiveObjects.push(part);
+      });
+      aboutGroup.scale.setScalar(0.72);
+      aboutGroup.position.set(-0.78, 0.965, 0.20);
+      scene.add(aboutGroup);
+
+      // 3. INTERACTIVE 3D ART GALLERY FRAME (Mounted on Back Wall at z = -1.57)
+      initGalleryArtworks();
+
+      const frameGeo = new THREE.BoxGeometry(0.92, 1.28, 0.05);
+      const frameMat = new THREE.MeshStandardMaterial({ color: 0x291a11, roughness: 0.5 });
+      posterFrameMesh = new THREE.Mesh(frameGeo, frameMat);
+      posterFrameMesh.position.set(0, 2.55, -1.57);
+      posterFrameMesh.castShadow = true;
+      posterFrameMesh.userData = { sectionKey: 'poster', baseEmissiveIntensity: 0 };
+      interactiveObjects.push(posterFrameMesh);
+      scene.add(posterFrameMesh);
+
+      const posterGeo = new THREE.PlaneGeometry(0.80, 1.16);
+      const posterMat = new THREE.MeshBasicMaterial({
+        map: galleryArtworks[0].texture,
+        fog: false,
+        toneMapped: false,
+        depthTest: false,
+        depthWrite: false
+      });
+      posterArtMesh = new THREE.Mesh(posterGeo, posterMat);
+      posterArtMesh.position.set(0, 2.55, -1.515);
+      posterArtMesh.renderOrder = 10;
+      posterArtMesh.userData = { sectionKey: 'poster', baseEmissiveIntensity: 0, disableHover: true };
+      interactiveObjects.push(posterArtMesh);
+      scene.add(posterArtMesh);
+
+      // 3. FLOATING TECH CRYSTAL / TOTEM (Skills)
+      const crystalGroup = new THREE.Group();
+      const pedGeo = new THREE.CylinderGeometry(0.16, 0.19, 0.05, 24);
+      const pedMat = new THREE.MeshStandardMaterial({ color: 0x1c1917, metalness: 0.7, roughness: 0.3 });
+      const pedestal = new THREE.Mesh(pedGeo, pedMat);
+      pedestal.position.y = 0.025;
+      pedestal.castShadow = true;
+      pedestal.userData = { sectionKey: 'shelf', baseEmissiveIntensity: 0 };
+      interactiveObjects.push(pedestal);
+      crystalGroup.add(pedestal);
+
+      const ringGeo = new THREE.TorusGeometry(0.15, 0.012, 12, 32);
+      const ringMat = new THREE.MeshStandardMaterial({
+        color: 0x38bdf8,
+        emissive: 0x0284c7,
+        emissiveIntensity: 0.85
+      });
+      const ring = new THREE.Mesh(ringGeo, ringMat);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = 0.06;
+      ring.userData = { sectionKey: 'shelf', baseEmissiveIntensity: 0.85 };
+      interactiveObjects.push(ring);
+      crystalGroup.add(ring);
+
+      const octGeo = new THREE.OctahedronGeometry(0.16, 0);
+      const octMat = new THREE.MeshStandardMaterial({
+        color: 0x38bdf8,
+        emissive: 0x0369a1,
+        emissiveIntensity: 0.55,
+        roughness: 0.15,
+        metalness: 0.35
+      });
+      crystalMesh = new THREE.Mesh(octGeo, octMat);
+      crystalMesh.position.y = 0.28;
+      crystalMesh.castShadow = true;
+      crystalMesh.userData = { sectionKey: 'shelf', baseEmissiveIntensity: 0.55 };
+      interactiveObjects.push(crystalMesh);
+      crystalGroup.add(crystalMesh);
+
+      crystalGroup.position.set(1.22, 0.95, -0.26);
+      scene.add(crystalGroup);
+
+      // 4. ARTICULATED STUDIO ARCHITECT LAMP (Contact) - Shade Angled Outward
+      const lampGroup = new THREE.Group();
+      const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x1c1917, metalness: 0.65, roughness: 0.32 });
+      const brassTrimMat = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.85, roughness: 0.25 });
+
+      const lampBaseBottom = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.145, 0.024, 28), darkMetalMat);
+      lampBaseBottom.position.y = 0.012;
+      lampBaseBottom.castShadow = true;
+      lampBaseBottom.userData = { sectionKey: 'lamp', baseEmissiveIntensity: 0, groupRoot: lampGroup };
+      interactiveObjects.push(lampBaseBottom);
+
+      const lampBaseStep = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.125, 0.018, 28), darkMetalMat);
+      lampBaseStep.position.y = 0.032;
+      lampBaseStep.userData = { sectionKey: 'lamp', baseEmissiveIntensity: 0, groupRoot: lampGroup };
+      interactiveObjects.push(lampBaseStep);
+
+      const swivelCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.03, 0.045, 18), brassTrimMat);
+      swivelCollar.position.y = 0.055;
+      swivelCollar.userData = { sectionKey: 'lamp', baseEmissiveIntensity: 0, groupRoot: lampGroup };
+      interactiveObjects.push(swivelCollar);
+      lampGroup.add(lampBaseBottom, lampBaseStep, swivelCollar);
+
+      const lowerArmGroup = new THREE.Group();
+      lowerArmGroup.position.set(0, 0.075, 0);
+      lowerArmGroup.rotation.z = 0.38;
+
+      [-0.013, 0.013].forEach(zOff => {
+        const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.0065, 0.0065, 0.31, 12), darkMetalMat);
+        strut.position.set(0, 0.155, zOff);
+        strut.castShadow = true;
+        strut.userData = { sectionKey: 'lamp', baseEmissiveIntensity: 0, groupRoot: lampGroup };
+        interactiveObjects.push(strut);
+        lowerArmGroup.add(strut);
+      });
+
+      const spring = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.17, 12), brassTrimMat);
+      spring.position.set(0.018, 0.12, 0);
+      spring.rotation.z = -0.08;
+      spring.userData = { sectionKey: 'lamp', baseEmissiveIntensity: 0, groupRoot: lampGroup };
+      interactiveObjects.push(spring);
+      lowerArmGroup.add(spring);
+
+      const elbowJoint = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.038, 18), brassTrimMat);
+      elbowJoint.rotation.x = Math.PI / 2;
+      elbowJoint.position.set(0, 0.31, 0);
+      elbowJoint.userData = { sectionKey: 'lamp', baseEmissiveIntensity: 0, groupRoot: lampGroup };
+      interactiveObjects.push(elbowJoint);
+      lowerArmGroup.add(elbowJoint);
+
+      const upperArmGroup = new THREE.Group();
+      upperArmGroup.position.set(0, 0.31, 0);
+      upperArmGroup.rotation.z = -0.88;
+
+      [-0.011, 0.011].forEach(zOff => {
+        const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.33, 12), darkMetalMat);
+        strut.position.set(0, 0.165, zOff);
+        strut.castShadow = true;
+        strut.userData = { sectionKey: 'lamp', baseEmissiveIntensity: 0, groupRoot: lampGroup };
+        interactiveObjects.push(strut);
+        upperArmGroup.add(strut);
+      });
+
+      const headKnuckle = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.036, 18), brassTrimMat);
+      headKnuckle.rotation.x = Math.PI / 2;
+      headKnuckle.position.set(0, 0.33, 0);
+      headKnuckle.userData = { sectionKey: 'lamp', baseEmissiveIntensity: 0, groupRoot: lampGroup };
+      interactiveObjects.push(headKnuckle);
+      upperArmGroup.add(headKnuckle);
+
+      // Lamp Reflector Head Angled Outward Toward Front-Left of Desk
+      const shadeHeadGroup = new THREE.Group();
+      shadeHeadGroup.position.set(0, 0.33, 0);
+      shadeHeadGroup.rotation.z = 0.42;
+      shadeHeadGroup.rotation.x = 0.22;
+
+      const socketCap = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 0.055, 20), brassTrimMat);
+      socketCap.position.y = 0.025;
+      socketCap.userData = { sectionKey: 'lamp', baseEmissiveIntensity: 0, groupRoot: lampGroup };
+      interactiveObjects.push(socketCap);
+
+      const outerShade = new THREE.Mesh(
+        new THREE.ConeGeometry(0.115, 0.165, 28, 1, true),
+        new THREE.MeshStandardMaterial({
+          color: 0x1c1917,
+          metalness: 0.55,
+          roughness: 0.3,
+          side: THREE.DoubleSide
+        })
+      );
+      outerShade.position.y = -0.068;
+      outerShade.castShadow = true;
+      outerShade.userData = { sectionKey: 'lamp', baseEmissiveIntensity: 0, groupRoot: lampGroup };
+      interactiveObjects.push(outerShade);
+
+      const innerReflector = new THREE.Mesh(
+        new THREE.ConeGeometry(0.111, 0.16, 28, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0xfef3c7, side: THREE.BackSide })
+      );
+      innerReflector.position.y = -0.068;
+      innerReflector.userData = { sectionKey: 'lamp', baseEmissiveIntensity: 0, groupRoot: lampGroup };
+      interactiveObjects.push(innerReflector);
+
+      const shadeRim = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.005, 10, 28), brassTrimMat);
+      shadeRim.rotation.x = Math.PI / 2;
+      shadeRim.position.y = -0.15;
+      shadeRim.userData = { sectionKey: 'lamp', baseEmissiveIntensity: 0, groupRoot: lampGroup };
+      interactiveObjects.push(shadeRim);
+
+      const bulbMat = new THREE.MeshStandardMaterial({
+        color: 0xfef08a,
+        emissive: 0xf59e0b,
+        emissiveIntensity: 2.2
+      });
+      const bulbMesh = new THREE.Mesh(new THREE.SphereGeometry(0.038, 18, 18), bulbMat);
+      bulbMesh.position.y = -0.065;
+      bulbMesh.userData = { sectionKey: 'lamp', baseEmissiveIntensity: 2.2, groupRoot: lampGroup };
+      interactiveObjects.push(bulbMesh);
+
+      shadeHeadGroup.add(socketCap, outerShade, innerReflector, shadeRim, bulbMesh);
+      upperArmGroup.add(shadeHeadGroup);
+      lowerArmGroup.add(upperArmGroup);
+      lampGroup.add(lowerArmGroup);
+
+      lampGroup.position.set(-1.22, 0.95, 0.04);
+      lampGroup.rotation.y = -0.25;
+      scene.add(lampGroup);
+    }
+
+    // --- Helper: Build Stylized Idol-Pose Hatsune Miku Collectible Figure ---
+    function buildMikuFigure() {
+      const group = new THREE.Group();
+
+      // Clean Virtual Singer Palette & Smooth Stylized Materials
+      const hairTealMat = new THREE.MeshStandardMaterial({ color: 0x14b8a6, roughness: 0.22, metalness: 0.08 });
+      const hairCyanMat = new THREE.MeshStandardMaterial({ color: 0x5eead4, roughness: 0.2, metalness: 0.05 });
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xffe4d6, roughness: 0.42 });
+      const darkSuitMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.35, metalness: 0.25 });
+      const silverVestMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.25, metalness: 0.35 });
+      const pinkAccentMat = new THREE.MeshStandardMaterial({
+        color: 0xf43f5e,
+        emissive: 0xe11d48,
+        emissiveIntensity: 0.5,
+        roughness: 0.25
+      });
+      const leekGreenMat = new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.35 });
+      const leekWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 });
+
+      // 1. Neon Stage Base Stand
+      const stageDisc = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.11, 0.11, 0.005, 32),
+        new THREE.MeshBasicMaterial({ color: 0x14b8a6, transparent: true, opacity: 0.3 })
+      );
+      stageDisc.position.y = 0.002;
+      group.add(stageDisc);
+
+      const stageRing = new THREE.Mesh(
+        new THREE.TorusGeometry(0.112, 0.003, 10, 40),
+        new THREE.MeshBasicMaterial({ color: 0x2dd4bf })
+      );
+      stageRing.rotation.x = Math.PI / 2;
+      stageRing.position.y = 0.004;
+      group.add(stageRing);
+
+      // 2. Cute Chibi-Proportioned Body & Outfit
+      const bodyGroup = new THREE.Group();
+      bodyGroup.position.y = 0.12;
+
+      const skirt = new THREE.Mesh(new THREE.ConeGeometry(0.058, 0.045, 24, 1, true), darkSuitMat);
+      skirt.material.side = THREE.DoubleSide;
+      skirt.position.y = -0.01;
+      bodyGroup.add(skirt);
+
+      const skirtHem = new THREE.Mesh(new THREE.TorusGeometry(0.057, 0.0022, 8, 28), new THREE.MeshBasicMaterial({ color: 0x14b8a6 }));
+      skirtHem.rotation.x = Math.PI / 2;
+      skirtHem.position.y = -0.032;
+      bodyGroup.add(skirtHem);
+
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.032, 0.062, 18), silverVestMat);
+      torso.position.y = 0.032;
+      bodyGroup.add(torso);
+
+      // Cute Necktie
+      const tieGeo = new THREE.BoxGeometry(0.016, 0.045, 0.004);
+      const tieMesh = new THREE.Mesh(tieGeo, hairCyanMat);
+      tieMesh.position.set(0, 0.025, 0.028);
+      tieMesh.rotation.x = 0.18;
+      bodyGroup.add(tieMesh);
+
+      // Stubby Legs & Boots
+      [-0.016, 0.016].forEach(lx => {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.01, 0.055, 12), darkSuitMat);
+        leg.position.set(lx, -0.058, 0);
+        bodyGroup.add(leg);
+      });
+
+      // Arms in Cheerful Waving Pose
+      const leftArm = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.048, 12), darkSuitMat);
+      leftArm.position.set(-0.038, 0.04, 0);
+      leftArm.rotation.z = 0.65;
+      bodyGroup.add(leftArm);
+
+      const rightArm = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.048, 12), darkSuitMat);
+      rightArm.position.set(0.038, 0.04, 0);
+      rightArm.rotation.z = -0.65;
+      bodyGroup.add(rightArm);
+
+      group.add(bodyGroup);
+
+      // 3. Large Chibi Head & Sweeping Twin-Tails
+      const headGroup = new THREE.Group();
+      headGroup.position.set(0, 0.25, 0.002);
+
+      const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.078, 28, 28), skinMat);
+      headMesh.scale.set(1.08, 0.96, 0.98);
+      headGroup.add(headMesh);
+
+      const hairCap = new THREE.Mesh(
+        new THREE.SphereGeometry(0.082, 28, 28, 0, Math.PI * 2, 0, Math.PI * 0.58),
+        hairTealMat
+      );
+      hairCap.position.y = 0.004;
+      headGroup.add(hairCap);
+
+      // Expressive Big Anime Eyes & Smile
+      [-0.026, 0.026].forEach((ex) => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.015, 16, 16), new THREE.MeshBasicMaterial({ color: 0x0f766e }));
+        eye.scale.set(0.85, 1.35, 0.35);
+        eye.position.set(ex, -0.002, 0.072);
+        const sparkle = new THREE.Mesh(new THREE.SphereGeometry(0.004, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+        sparkle.position.set(ex - 0.003, 0.005, 0.075);
+        headGroup.add(eye, sparkle);
+      });
+
+      const smile = new THREE.Mesh(new THREE.SphereGeometry(0.005, 10, 10), new THREE.MeshBasicMaterial({ color: 0xf43f5e }));
+      smile.scale.set(1.2, 0.6, 0.3);
+      smile.position.set(0, -0.022, 0.072);
+      headGroup.add(smile);
+
+      // Sleek Curved Twin-Tails
+      [-1, 1].forEach((side) => {
+        const clip = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.022, 0.022), pinkAccentMat);
+        clip.position.set(side * 0.075, 0.028, -0.006);
+        clip.rotation.z = side * -0.28;
+
+        const tailPoints = [
+          new THREE.Vector3(side * 0.078, 0.025, -0.006),
+          new THREE.Vector3(side * 0.14, -0.04, -0.035),
+          new THREE.Vector3(side * 0.12, -0.15, -0.055),
+          new THREE.Vector3(side * 0.16, -0.25, -0.04)
+        ];
+        const tailCurve = new THREE.CatmullRomCurve3(tailPoints);
+        const tailGeo = new THREE.TubeGeometry(tailCurve, 20, 0.02, 12, false);
+        const tailMesh = new THREE.Mesh(tailGeo, side === -1 ? hairTealMat : hairCyanMat);
+
+        headGroup.add(clip, tailMesh);
+      });
+
+      group.add(headGroup);
+
+      group.position.set(0.76, 1.03, 0.24);
+      group.rotation.y = -0.35;
+      group.scale.set(0.001, 0.001, 0.001);
+      group.visible = false;
+      return group;
+    }
+
+    // Toggle Secret Miku Figure
+    function triggerSecretMiku() {
+      mikuVisible = !mikuVisible;
+      const toast = document.getElementById('miku-toast');
+      const toastText = document.getElementById('miku-toast-text');
+
+      // Play cute synthesized vocal arpeggio chime when summoned
+      if (typeof Tone !== 'undefined') {
+        try {
+          Tone.start();
+          const synth = new Tone.Synth({
+            oscillator: { type: "sine" },
+            envelope: { attack: 0.005, decay: 0.12, sustain: 0.05, release: 0.25 }
+          }).toDestination();
+          synth.volume.value = -6;
+
+          const now = Tone.now();
+          synth.triggerAttackRelease("E5", "16n", now);
+          synth.triggerAttackRelease("G#5", "16n", now + 0.08);
+          synth.triggerAttackRelease("B5", "8n", now + 0.16);
+        } catch (e) {
+          console.log("Audio unlocked on user interaction", e);
+        }
+      }
+
+      if (mikuVisible) {
+        mikuGroup.visible = true;
+        gsap.to(mikuGroup.scale, {
+          x: 1, y: 1, z: 1,
+          duration: 0.75,
+          ease: "elastic.out(1, 0.55)"
+        });
+        gsap.to(mikuGroup.rotation, {
+          y: -0.35 + Math.PI * 2,
+          duration: 0.8,
+          ease: "power2.out"
+        });
+        toastText.textContent = "Secret Unlocked: Hatsune Miku appeared on the desk!";
+      } else {
+        gsap.to(mikuGroup.scale, {
+          x: 0.001, y: 0.001, z: 0.001,
+          duration: 0.35,
+          ease: "power2.in",
+          onComplete: () => {
+            mikuGroup.visible = false;
+          }
+        });
+        toastText.textContent = "Hatsune Miku tucked back away!";
+      }
+
+      toast.classList.remove('opacity-0', '-translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', '-translate-y-2');
+      }, 2800);
+    }
+
+    function handleLaptopScreenClick(event) {
+      if (!laptopDisplayMesh || activeSection !== 'laptop') return false;
+      mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+      mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(mouse, camera);
+      const hit = raycaster.intersectObject(laptopDisplayMesh, false)[0];
+      if (!hit || !hit.uv) return false;
+
+      const x = hit.uv.x * 512;
+      const y = (1 - hit.uv.y) * 320;
+      if (laptopScreenView === 'desktop' && y >= 70 && y <= 170) {
+        const index = Math.floor((x - 48) / 112);
+        const keys = Object.keys(projectApps);
+        if (index >= 0 && index < keys.length && x >= 48 + index * 112 && x <= 128 + index * 112) {
+          laptopScreenHover = null;
+          drawLaptopProject(keys[index]);
+        }
+        return true;
+      }
+      if (laptopScreenView !== 'desktop' && y < 32 && x < 120) {
+        laptopScreenHover = null;
+        drawLaptopDesktop();
+        return true;
+      }
+      if (laptopScreenView !== 'desktop' && y >= 210 && y <= 265 && x >= 20 && x <= 210) {
+        window.open(projectApps[laptopScreenView].url, '_blank', 'noopener,noreferrer');
+        return true;
+      }
+      return true;
+    }
+
+    function updateLaptopScreenHover(event) {
+      if (!laptopDisplayMesh || activeSection !== 'laptop') {
+        renderer.domElement.style.cursor = 'default';
+        return;
+      }
+      mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+      mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(mouse, camera);
+      const hit = raycaster.intersectObject(laptopDisplayMesh, false)[0];
+      let nextHover = null;
+      if (hit && hit.uv) {
+        const x = hit.uv.x * 512;
+        const y = (1 - hit.uv.y) * 320;
+        if (laptopScreenView !== 'desktop' && y < 32 && x < 120) {
+          nextHover = 'desktop';
+        } else if (laptopScreenView === 'desktop' && y >= 70 && y <= 170) {
+          const index = Math.floor((x - 48) / 112);
+          if (index >= 0 && index < Object.keys(projectApps).length && x >= 48 + index * 112 && x <= 128 + index * 112) {
+            nextHover = `app:${index}`;
+          }
+        } else if (laptopScreenView !== 'desktop' && y >= 210 && y <= 265 && x >= 20 && x <= 210) {
+          nextHover = 'live';
+        }
+      }
+      if (nextHover !== laptopScreenHover) {
+        laptopScreenHover = nextHover;
+        if (laptopScreenView === 'desktop') {
+          drawLaptopDesktop();
+        } else {
+          drawLaptopProject(laptopScreenView);
+        }
+      }
+      renderer.domElement.style.cursor = nextHover ? 'pointer' : 'default';
+    }
+
+    // --- Pointer & Raycast Handlers ---
+    function onWindowPointerMove(event) {
+      if (event.target === renderer.domElement) onPointerMove(event);
+    }
+
+    function onPointerMove(event) {
+      mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+      mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+      updateLaptopScreenHover(event);
+
+      tooltipTargetPos.x = Math.min(window.innerWidth - 190, event.clientX + 16);
+      tooltipTargetPos.y = Math.max(12, event.clientY + 16);
+    }
+
+    function onPointerDown(event) {
+      pointerDownPos.x = event.clientX;
+      pointerDownPos.y = event.clientY;
+    }
+
+    function onPointerUp(event) {
+      if (event.target.closest('#info-modal') || event.target.closest('header') || event.target.closest('#gallery-controls')) return;
+
+      const moveDist = Math.hypot(
+        event.clientX - pointerDownPos.x,
+        event.clientY - pointerDownPos.y
+      );
+      if (moveDist > 6) return;
+      if (handleLaptopScreenClick(event)) return;
+
+      mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+      mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+
+      raycaster.setFromCamera(mouse, camera);
+      const intersects = raycaster.intersectObjects(interactiveObjects, false);
+
+      if (intersects.length > 0) {
+        const clickedObj = intersects[0].object;
+        const sectionKey = clickedObj.userData.sectionKey;
+        if (sectionKey === 'secret_miku') {
+          triggerSecretMiku();
+        } else if (sectionKey) {
+          if (activeSection === sectionKey) {
+            resetCameraView();
+          } else {
+            focusOnObject(sectionKey);
+          }
+        }
+      } else if (activeSection) {
+        resetCameraView();
+      }
+    }
+
+    // --- Simple, Clean Hover Highlight & Smooth Tooltip Handler ---
+    function updateHoverState() {
+      raycaster.setFromCamera(mouse, camera);
+      const intersects = raycaster.intersectObjects(interactiveObjects, false);
+      const hoveredIntersection = activeSection === 'laptop'
+        ? null
+        : intersects.find((intersection) => !intersection.object.userData.disableHover);
+      const newHovered = hoveredIntersection ? hoveredIntersection.object : null;
+
+      if (newHovered !== hoveredObject) {
+        if (hoveredObject) {
+          const prevKey = hoveredObject.userData.sectionKey;
+          interactiveObjects.forEach(obj => {
+            if (obj.userData.sectionKey === prevKey && !obj.userData.disableHover && obj.material && obj.material.emissive) {
+              gsap.killTweensOf(obj.material);
+              gsap.to(obj.material, {
+                emissiveIntensity: obj.userData.baseEmissiveIntensity || 0,
+                duration: 0.14,
+                ease: "power2.out"
+              });
+            }
+          });
+        }
+
+        hoveredObject = newHovered;
+
+        if (hoveredObject) {
+          document.body.style.cursor = 'pointer';
+          const key = hoveredObject.userData.sectionKey;
+          const labelText = key === 'secret_miku'
+            ? (mikuVisible ? "Hide Secret Guest" : "Inspect Mystery Box")
+            : (targetsData[key] ? targetsData[key].tooltip : "Inspect Object");
+
+          document.getElementById('tooltip-text').textContent = labelText;
+
+          if (tooltipEl.classList.contains('opacity-0')) {
+            tooltipCurrentPos.x = tooltipTargetPos.x;
+            tooltipCurrentPos.y = tooltipTargetPos.y;
+            tooltipEl.style.transform = `translate3d(${tooltipCurrentPos.x}px, ${tooltipCurrentPos.y}px, 0)`;
+          }
+
+          tooltipEl.classList.remove('opacity-0', 'scale-95');
+          tooltipEl.classList.add('opacity-100', 'scale-100');
+
+          interactiveObjects.forEach(obj => {
+            if (obj.userData.sectionKey === key && !obj.userData.disableHover && obj.material && obj.material.emissive) {
+              gsap.killTweensOf(obj.material);
+              if ((obj.userData.baseEmissiveIntensity || 0) === 0) {
+                obj.material.emissive.setHex(0xf59e0b);
+              }
+              gsap.to(obj.material, {
+                emissiveIntensity: (obj.userData.baseEmissiveIntensity || 0) + 0.28,
+                duration: 0.16,
+                ease: "power2.out"
+              });
+            }
+          });
+        } else {
+          document.body.style.cursor = 'default';
+          tooltipEl.classList.remove('opacity-100', 'scale-100');
+          tooltipEl.classList.add('opacity-0', 'scale-95');
+        }
+      }
+
+      if (tooltipEl && !tooltipEl.classList.contains('opacity-0')) {
+        tooltipCurrentPos.x += (tooltipTargetPos.x - tooltipCurrentPos.x) * 0.28;
+        tooltipCurrentPos.y += (tooltipTargetPos.y - tooltipCurrentPos.y) * 0.28;
+        tooltipEl.style.transform = `translate3d(${tooltipCurrentPos.x.toFixed(1)}px, ${tooltipCurrentPos.y.toFixed(1)}px, 0)`;
+      }
+    }
+
+    // --- Focus Camera on Interactive Object ---
+    function focusOnObject(sectionKey) {
+      const data = targetsData[sectionKey];
+      if (!data) return;
+
+      if (autoResetTimer) {
+        clearTimeout(autoResetTimer);
+        autoResetTimer = null;
+      }
+
+      activeSection = sectionKey;
+      document.getElementById('instruction-hint').style.opacity = '0';
+
+      const modal = document.getElementById('info-modal');
+      const galleryBar = document.getElementById('gallery-controls');
+
+      if (data.isGallery) {
+        modal.classList.add('translate-x-full');
+        setGalleryArtwork(currentGalleryIndex, false);
+        galleryBar.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-4');
+        galleryBar.classList.add('opacity-100', 'pointer-events-auto', 'translate-y-0');
+
+        const currentArt = galleryArtworks[currentGalleryIndex];
+        const targetCamZ = currentArt && currentArt.orientation === 'Horizontal' ? 0.85 : 0.62;
+        gsap.to(camera.position, {
+          x: 0,
+          y: 2.55,
+          z: targetCamZ,
+          duration: 1.05,
+          ease: "power3.inOut"
+        });
+        gsap.to(controls.target, {
+          x: 0,
+          y: 2.55,
+          z: -1.57,
+          duration: 1.05,
+          ease: "power3.inOut"
+        });
+        return;
+      }
+
+      if (sectionKey === 'laptop') {
+        document.getElementById('info-modal').classList.add('translate-x-full');
+        laptopScreenView = 'desktop';
+        drawLaptopDesktop();
+        gsap.to(camera.position, {
+          x: 0,
+          y: 1.28,
+          z: 0.62,
+          duration: 1.1,
+          ease: "power3.inOut"
+        });
+        gsap.to(controls.target, {
+          x: 0,
+          y: 1.18,
+          z: -0.15,
+          duration: 1.1,
+          ease: "power3.inOut"
+        });
+        return;
+      }
+
+      if (sectionKey === 'speaker') {
+        document.getElementById('info-modal').classList.add('translate-x-full');
+        openMusicPlayer();
+        gsap.to(camera.position, {
+          x: data.camPos.x,
+          y: data.camPos.y,
+          z: data.camPos.z,
+          duration: 1.05,
+          ease: "power3.inOut"
+        });
+        gsap.to(controls.target, {
+          x: data.lookAt.x,
+          y: data.lookAt.y,
+          z: data.lookAt.z,
+          duration: 1.05,
+          ease: "power3.inOut"
+        });
+        return;
+      }
+
+      // Standard Object Drawer Flow
+      galleryBar.classList.remove('opacity-100', 'pointer-events-auto', 'translate-y-0');
+      galleryBar.classList.add('opacity-0', 'pointer-events-none', 'translate-y-4');
+
+      const isDesktop = window.innerWidth >= 640;
+      const offsetX = isDesktop
+        ? (sectionKey === 'about' ? 0.16 : 0.36)
+        : 0;
+
+      gsap.to(camera.position, {
+        x: data.camPos.x + offsetX,
+        y: data.camPos.y,
+        z: data.camPos.z,
+        duration: 1.1,
+        ease: "power3.inOut"
+      });
+
+      gsap.to(controls.target, {
+        x: data.lookAt.x + offsetX,
+        y: data.lookAt.y,
+        z: data.lookAt.z,
+        duration: 1.1,
+        ease: "power3.inOut"
+      });
+
+      document.getElementById('modal-title').textContent = data.title;
+      document.getElementById('modal-subtitle').textContent = data.subtitle;
+      document.getElementById('modal-icon-badge').textContent = data.badge;
+      document.getElementById('modal-body').innerHTML = data.content;
+
+      modal.classList.remove('translate-x-full');
+    }
+
+    // --- Reset Camera to Default Workspace Angle ---
+    function resetCameraView() {
+      if (autoResetTimer) {
+        clearTimeout(autoResetTimer);
+        autoResetTimer = null;
+      }
+
+      activeSection = null;
+      closeMusicPlayer();
+      document.getElementById('info-modal').classList.add('translate-x-full');
+      laptopScreenView = 'desktop';
+      drawLaptopDesktop();
+
+      const galleryBar = document.getElementById('gallery-controls');
+      galleryBar.classList.remove('opacity-100', 'pointer-events-auto', 'translate-y-0');
+      galleryBar.classList.add('opacity-0', 'pointer-events-none', 'translate-y-4');
+
+      document.getElementById('instruction-hint').style.opacity = '1';
+
+      if (posterArtMesh && posterArtMesh.material) {
+        posterArtMesh.material.color.setRGB(1, 1, 1);
+        posterArtMesh.material.opacity = 1;
+        posterArtMesh.material.transparent = false;
+        posterArtMesh.material.fog = false;
+        posterArtMesh.material.toneMapped = false;
+        posterArtMesh.material.needsUpdate = true;
+      }
+
+      gsap.to(camera.position, {
+        x: defaultCamPos.x,
+        y: defaultCamPos.y,
+        z: defaultCamPos.z,
+        duration: 1.1,
+        ease: "power3.inOut"
+      });
+
+      gsap.to(controls.target, {
+        x: defaultLookAt.x,
+        y: defaultLookAt.y,
+        z: defaultLookAt.z,
+        duration: 1.1,
+        ease: "power3.inOut"
+      });
+    }
+
+    // --- Contact Form Submission Handler ---
+    function handleContactSubmit(event) {
+      event.preventDefault();
+      const form = event.target;
+      const formData = new FormData(form);
+      const subject = encodeURIComponent(`Portfolio inquiry from ${formData.get('name')}`);
+      const body = encodeURIComponent(
+        `Name: ${formData.get('name')}\nEmail: ${formData.get('email')}\n\n${formData.get('message')}`
+      );
+      window.location.href = `mailto:lucioneru@gmail.com?subject=${subject}&body=${body}`;
+      document.getElementById('contact-form').classList.add('hidden');
+      document.getElementById('contact-success').classList.remove('hidden');
+    }
+
+    // --- Responsive Window Resize Handler ---
+    function onWindowResize() {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    // --- Main Animation Loop ---
+    const clock = new THREE.Clock();
+    const minPan = new THREE.Vector3(-1.3, 0.85, -1.60);
+    const maxPan = new THREE.Vector3(1.75, 2.75, 1.15);
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      const t = clock.getElapsedTime();
+
+      controls.target.clamp(minPan, maxPan);
+      camera.position.x = THREE.MathUtils.clamp(camera.position.x, -1.62, 1.62);
+      camera.position.y = THREE.MathUtils.clamp(camera.position.y, 1.15, 3.25);
+      camera.position.z = THREE.MathUtils.clamp(camera.position.z, 0.25, 3.20);
+
+      if (crystalMesh) {
+        crystalMesh.rotation.y = t * 0.8;
+        crystalMesh.position.y = 0.28 + Math.sin(t * 2.2) * 0.025;
+      }
+
+      if (mikuGroup && mikuVisible) {
+        mikuGroup.position.y = 1.03 + Math.sin(t * 2.6) * 0.028;
+        mikuGroup.rotation.y = -0.35 + Math.sin(t * 1.4) * 0.14;
+        mikuGroup.rotation.z = Math.sin(t * 2.0) * 0.035;
+      }
+
+      updateHoverState();
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    window.onload = init;
+  </script>
+</body>
+</html>
