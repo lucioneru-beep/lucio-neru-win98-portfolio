@@ -57,6 +57,10 @@
       z-index: 1;
     }
 
+    #mobile-phone-back {
+      display: none;
+    }
+
     /* Subtle custom scrollbars for modal content */
     .custom-scrollbar::-webkit-scrollbar {
       width: 6px;
@@ -72,6 +76,121 @@
     .custom-scrollbar::-webkit-scrollbar-thumb:hover {
       background: rgba(255, 255, 255, 0.4);
     }
+
+    @media (max-width: 639px) {
+      #canvas-container,
+      #canvas-container canvas {
+        touch-action: none;
+      }
+
+      header {
+        padding: 0.75rem !important;
+      }
+
+      #brand-logo {
+        padding: 0.5rem 0.7rem;
+      }
+
+      #reset-cam-btn {
+        padding: 0.5rem 0.7rem;
+        font-size: 0;
+      }
+
+      #reset-cam-btn::after {
+        content: 'Reset';
+        font-size: 0.75rem;
+      }
+
+      #instruction-hint {
+        display: none;
+      }
+
+      #mobile-phone-back {
+        display: none;
+        pointer-events: auto !important;
+        z-index: 50 !important;
+      }
+
+      #mobile-phone-back.is-visible {
+        display: block !important;
+      }
+
+      #instruction-hint > div {
+        justify-content: center;
+        white-space: normal;
+        text-align: center;
+        line-height: 1.35;
+      }
+
+      #mobile-phone-hint {
+        display: flex;
+      }
+
+      #gallery-controls {
+        bottom: 0.75rem;
+        width: calc(100% - 1.5rem);
+        justify-content: space-between;
+        gap: 0.5rem;
+        padding: 0.65rem;
+      }
+
+      #gallery-controls > div:nth-of-type(1) {
+        min-width: 0;
+        flex: 1;
+      }
+
+      #gallery-art-desc {
+        max-width: 100%;
+      }
+
+      #info-modal {
+        border-left: 0;
+      }
+
+      #info-modal > div:first-child {
+        padding: 1rem;
+      }
+
+      #info-modal #modal-body {
+        padding: 1rem;
+        gap: 1rem;
+      }
+
+      #info-modal > div:last-child {
+        padding: 0.75rem 1rem;
+      }
+
+      #info-modal > div:last-child > span {
+        display: none;
+      }
+
+      #info-modal > div:last-child > button {
+        margin-left: auto;
+      }
+
+      #music-player {
+        width: 100%;
+      }
+
+      #music-player > div {
+        padding: 1rem;
+      }
+
+      #music-record {
+        height: min(16rem, 72vw);
+        width: min(16rem, 72vw);
+        border-width: 12px;
+      }
+
+      #music-player .absolute.left-1\/2.top-\[25rem\] {
+        top: 19rem;
+      }
+
+      #music-player .absolute.left-1\/2.top-\[31rem\] {
+        top: 25rem;
+        padding: 0.9rem;
+      }
+    }
   </style>
 </head>
 <body class="bg-stone-950 text-stone-100 overflow-hidden">
@@ -82,6 +201,10 @@
       <span class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span>
       <span class="font-bold text-sm tracking-tight text-white">Lucio Neru</span>
     </div>
+
+    <button id="mobile-phone-back" type="button" onclick="resetCameraView()" class="fixed bottom-4 left-1/2 z-40 -translate-x-1/2 rounded-xl border border-amber-400/40 bg-stone-900/95 px-4 py-2.5 text-xs font-bold text-amber-200 shadow-xl">
+      ← Back to room
+    </button>
 
     <div class="pointer-events-auto flex items-center gap-2">
       <button onclick="focusOnObject('laptop')" class="hidden sm:inline-block text-xs font-medium text-stone-300 hover:text-white bg-stone-900/80 hover:bg-stone-800 backdrop-blur-md px-3.5 py-2 rounded-xl border border-stone-800 transition-colors">Projects</button>
@@ -128,6 +251,11 @@
       <span class="text-stone-600">•</span>
       <span>Click objects on desk &amp; wall to view info</span>
     </div>
+  </div>
+
+  <div id="mobile-phone-hint" class="fixed bottom-32 left-1/2 -translate-x-1/2 z-30 hidden pointer-events-none items-center gap-2 rounded-full border border-amber-300/50 bg-stone-900/90 px-3 py-2 text-[11px] font-semibold text-amber-100 shadow-xl transition-opacity duration-300">
+    <span class="h-2 w-2 animate-pulse rounded-full bg-amber-300"></span>
+    <span>Tap the phone to open</span>
   </div>
 
   <!-- Secret Easter Egg Toast -->
@@ -246,6 +374,12 @@
     let laptopScreenContext = null;
     let laptopScreenTexture = null;
     let laptopDisplayMesh = null;
+    let laptopGroup = null;
+    let mobilePhoneGroup = null;
+    let mobilePhoneBody = null;
+    let mobilePhoneScreen = null;
+    let hasPointerPosition = false;
+    let sceneModeIsMobile = null;
     let laptopScreenView = 'desktop';
     let laptopScreenHover = null;
     let musicAudio = null;
@@ -692,6 +826,7 @@
     function init() {
       const container = document.getElementById('canvas-container');
       tooltipEl = document.getElementById('tooltip');
+      sceneModeIsMobile = window.innerWidth < 640;
 
       // 1. Scene & Atmosphere
       scene = new THREE.Scene();
@@ -699,8 +834,16 @@
       scene.fog = new THREE.FogExp2(0x141210, 0.045);
 
       // 2. Camera Setup
-      camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 40);
+      camera = new THREE.PerspectiveCamera(
+        window.innerWidth < 640 ? 56 : 48,
+        window.innerWidth / window.innerHeight,
+        0.1,
+        40
+      );
       camera.position.copy(defaultCamPos);
+      if (window.innerWidth < 640) {
+        camera.position.z = 3.15;
+      }
 
       // 3. Renderer Setup
       renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -768,10 +911,25 @@
       buildInteractiveObjects();
       mikuGroup = buildMikuFigure();
       scene.add(mikuGroup);
+      if (window.innerWidth < 640) {
+        configureMobileScene();
+        camera.fov = 48;
+        camera.position.set(0, 1.82, 3.2);
+        controls.target.set(0, 1.72, -0.55);
+        controls.minDistance = 2.65;
+        controls.maxDistance = 3.45;
+        controls.minPolarAngle = 1.12;
+        controls.maxPolarAngle = 1.82;
+        controls.minAzimuthAngle = -0.32;
+        controls.maxAzimuthAngle = 0.32;
+        controls.enablePan = false;
+        camera.updateProjectionMatrix();
+      }
 
       // 8. Event Listeners
       window.addEventListener('resize', onWindowResize);
       renderer.domElement.addEventListener('pointermove', onPointerMove);
+      renderer.domElement.addEventListener('pointerleave', onPointerLeave);
       window.addEventListener('pointermove', onWindowPointerMove);
       renderer.domElement.addEventListener('pointerdown', onPointerDown);
       renderer.domElement.addEventListener('pointerup', onPointerUp);
@@ -1490,8 +1648,8 @@
     // --- Helper: Procedural Laptop Screen Texture ---
     function createLaptopScreenTexture() {
       const canvas = document.createElement('canvas');
-      canvas.width = 512;
-      canvas.height = 320;
+      canvas.width = window.innerWidth < 640 ? 320 : 512;
+      canvas.height = window.innerWidth < 640 ? 560 : 320;
       const ctx = canvas.getContext('2d');
       laptopScreenCanvas = canvas;
       laptopScreenContext = ctx;
@@ -1500,8 +1658,244 @@
       return laptopScreenTexture;
     }
 
+    function drawMobilePhoneHome() {
+      if (!laptopScreenContext || !laptopScreenTexture) return;
+      const ctx = laptopScreenContext;
+      const width = laptopScreenCanvas.width;
+      const height = laptopScreenCanvas.height;
+      ctx.fillStyle = '#24233a';
+      ctx.fillRect(0, 0, width, height);
+      ctx.fillStyle = '#171625';
+      ctx.fillRect(0, 0, width, 42);
+      ctx.fillStyle = '#10b981';
+      ctx.beginPath();
+      ctx.arc(18, 21, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f5f5f4';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.fillText('LU CIO OS', 32, 26);
+      ctx.fillStyle = '#c4b5fd';
+      ctx.font = 'bold 16px sans-serif';
+      ctx.fillText('Portfolio Hub', 24, 76);
+      ctx.fillStyle = '#a8a29e';
+      ctx.font = '11px sans-serif';
+      ctx.fillText('Tap an app to explore', 24, 96);
+
+      const apps = [
+        { label: 'Projects', icon: '▦', x: 24, y: 120, color: '#f59e0b' },
+        { label: 'About Me', icon: '◎', x: 168, y: 120, color: '#f59e0b' },
+        { label: 'Skills', icon: '◇', x: 24, y: 238, color: '#38bdf8' },
+        { label: 'Miku', icon: '01', x: 168, y: 238, color: '#2dd4bf' },
+        { label: 'Music', icon: '♫', x: 24, y: 356, color: '#fbbf24' }
+      ];
+      apps.forEach((app) => {
+        const isHovered = laptopScreenHover === `mobile:${app.label}`;
+        ctx.fillStyle = isHovered ? 'rgba(251,191,36,0.32)' : 'rgba(255,255,255,0.1)';
+        ctx.strokeStyle = isHovered ? '#fef3c7' : app.color;
+        ctx.lineWidth = isHovered ? 3 : 1;
+        ctx.fillRect(app.x, app.y, 128, 88);
+        ctx.strokeRect(app.x, app.y, 128, 88);
+        ctx.fillStyle = app.color;
+        ctx.font = 'bold 27px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(app.icon, app.x + 64, app.y + 42);
+        ctx.fillStyle = '#f5f5f4';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.fillText(app.label, app.x + 64, app.y + 69);
+      });
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#171625';
+      ctx.fillRect(0, height - 42, width, 42);
+      ctx.fillStyle = '#a8a29e';
+      ctx.font = '11px sans-serif';
+      ctx.fillText('Lucio Neru • Mobile workspace', 24, height - 17);
+      laptopScreenTexture.needsUpdate = true;
+      laptopScreenView = 'desktop';
+    }
+
+    function renderMobilePortfolioHub(view = 'home') {
+      const nav = `
+        <div class="grid grid-cols-2 gap-2 mb-5">
+          <button type="button" onclick="renderMobilePortfolioHub('projects')" class="rounded-xl border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-xs font-bold text-amber-200">Projects</button>
+          <button type="button" onclick="renderMobilePortfolioHub('about')" class="rounded-xl border border-stone-700 bg-stone-800/70 px-3 py-2 text-xs font-bold text-stone-200">About me</button>
+          <button type="button" onclick="renderMobilePortfolioHub('skills')" class="rounded-xl border border-sky-400/30 bg-sky-500/10 px-3 py-2 text-xs font-bold text-sky-200">Skills</button>
+          <button type="button" onclick="renderMobilePortfolioHub('more')" class="rounded-xl border border-teal-400/30 bg-teal-500/10 px-3 py-2 text-xs font-bold text-teal-200">More</button>
+        </div>
+      `;
+
+      const setView = (title, subtitle, content) => {
+        document.getElementById('modal-title').textContent = title;
+        document.getElementById('modal-subtitle').textContent = subtitle;
+        document.getElementById('modal-icon-badge').textContent = 'APP';
+        document.getElementById('modal-body').innerHTML = `${nav}${content}`;
+      };
+
+      if (view === 'projects') {
+        setView(
+          'Projects',
+          'Choose a project to explore',
+          `
+            <div class="space-y-3">
+              <p class="text-xs leading-relaxed text-stone-300">Everything is collected in one app on mobile. Select a project to see what it does and open the live version.</p>
+              <div class="space-y-2">
+                ${Object.entries(projectApps).map(([key, app]) => `
+                  <button type="button" onclick="renderMobileProjectDetail('${key}')" class="flex w-full items-center gap-3 rounded-2xl border border-stone-700 bg-stone-800/60 p-3 text-left transition-colors hover:border-amber-400/70 hover:bg-stone-800">
+                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-amber-300/40 bg-amber-400/10 text-xl text-amber-200">${app.icon}</span>
+                    <span class="min-w-0">
+                      <span class="block text-sm font-bold text-white">${app.name}</span>
+                      <span class="mt-1 block text-[11px] leading-snug text-stone-400">${app.stack}</span>
+                    </span>
+                    <span class="ml-auto text-lg text-stone-500">→</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          `
+        );
+        return;
+      }
+
+      if (view === 'about') {
+        setView('About Me', 'Design, illustration, and front-end development', targetsData.about.content);
+        return;
+      }
+
+      if (view === 'skills') {
+        setView('Skills', 'Development, design, and multimedia', targetsData.shelf.content);
+        return;
+      }
+
+      if (view === 'more') {
+        setView(
+          'More',
+          'Music, gallery, and a secret guest',
+          `
+            <div class="space-y-3">
+              <button type="button" onclick="renderMobilePortfolioHub('music')" class="flex w-full items-center gap-3 rounded-2xl border border-amber-400/25 bg-amber-500/10 p-4 text-left">
+                <span class="text-2xl">♫</span>
+                <span><strong class="block text-sm text-white">Music</strong><span class="text-xs text-stone-400">Listen to Donut Hole by Hachi</span></span>
+              </button>
+              <button type="button" onclick="renderMobilePortfolioHub('gallery')" class="flex w-full items-center gap-3 rounded-2xl border border-fuchsia-400/25 bg-fuchsia-500/10 p-4 text-left">
+                <span class="text-2xl">▧</span>
+                <span><strong class="block text-sm text-white">Art gallery</strong><span class="text-xs text-stone-400">Browse original illustrations</span></span>
+              </button>
+              <button type="button" onclick="renderMobilePortfolioHub('miku')" class="flex w-full items-center gap-3 rounded-2xl border border-teal-400/25 bg-teal-500/10 p-4 text-left">
+                <span class="text-2xl">01</span>
+                <span><strong class="block text-sm text-white">Miku guest</strong><span class="text-xs text-stone-400">Meet the secret desk visitor</span></span>
+              </button>
+            </div>
+          `
+        );
+        return;
+      }
+
+      if (view === 'music') {
+        setView(
+          'Music',
+          'Donut Hole · Hachi',
+          `
+            <div class="space-y-4">
+              <div class="rounded-2xl border border-amber-400/30 bg-stone-800/70 p-4 text-center">
+                <img src="portfolio-assets/donut-hole-cover.png" alt="Donut Hole cover art" class="mx-auto h-40 w-40 rounded-full border-4 border-amber-300/70 object-cover shadow-xl">
+                <p class="mt-4 text-lg font-bold text-white">Donut Hole</p>
+                <p class="text-xs text-stone-400">Hachi</p>
+              </div>
+              <audio controls preload="metadata" class="w-full" src="portfolio-assets/donut-hole.mp3"></audio>
+            </div>
+          `
+        );
+        return;
+      }
+
+      if (view === 'gallery') {
+        setView(
+          'Art Gallery',
+          'Original illustrations and studio prints',
+          `
+            <div class="grid grid-cols-2 gap-3">
+              ${[
+                ['noah-3.png', 'Royal Noah'],
+                ['gumi-new.png', 'Gumi'],
+                ['teto-new.png', 'Teto'],
+                ['natsuki-new.png', 'Natsuki'],
+                ['yan-sim-vocaloid.png', 'Vocaloid'],
+                ['MONIKA.png', 'Monika']
+              ].map(([file, title]) => `
+                <figure class="overflow-hidden rounded-xl border border-stone-700 bg-stone-800/60">
+                  <img src="portfolio-assets/art-works/${file}" alt="${title}" loading="lazy" class="aspect-[3/4] w-full object-cover">
+                  <figcaption class="px-2 py-2 text-[11px] font-semibold text-stone-200">${title}</figcaption>
+                </figure>
+              `).join('')}
+            </div>
+          `
+        );
+        return;
+      }
+
+      if (view === 'miku') {
+        setView(
+          'Miku Guest',
+          'Secret desk visitor',
+          `
+            <div class="space-y-4 text-center">
+              <div class="rounded-2xl border border-teal-400/30 bg-teal-950/30 p-5">
+                <div class="text-6xl">01</div>
+                <h3 class="mt-3 text-lg font-bold text-teal-200">Hatsune Miku joined the desk!</h3>
+                <p class="mt-2 text-xs leading-relaxed text-teal-100/70">A tiny virtual singer collectible is hiding in the studio. The original desk version can still be discovered on desktop.</p>
+              </div>
+              <button type="button" onclick="triggerSecretMiku()" class="rounded-xl bg-teal-500 px-4 py-2.5 text-sm font-bold text-stone-950 transition-colors hover:bg-teal-400">Summon desk Miku</button>
+            </div>
+          `
+        );
+        return;
+      }
+
+      setView(
+        'Portfolio Hub',
+        'Everything in one mobile app',
+        `
+          <div class="space-y-4">
+            <div class="rounded-2xl border border-amber-400/30 bg-gradient-to-br from-amber-500/15 to-fuchsia-500/10 p-4">
+              <p class="text-[10px] font-bold uppercase tracking-[0.18em] text-amber-300">Lucio OS Mobile</p>
+              <h3 class="mt-2 text-xl font-bold text-white">Explore my work</h3>
+              <p class="mt-2 text-xs leading-relaxed text-stone-300">Projects, background, skills, art, music, and the secret Miku guest are organized here so the full portfolio fits comfortably on your phone.</p>
+            </div>
+            <button type="button" onclick="renderMobilePortfolioHub('projects')" class="w-full rounded-xl bg-amber-400 px-4 py-3 text-sm font-bold text-stone-950 transition-colors hover:bg-amber-300">Open projects app →</button>
+          </div>
+        `
+      );
+    }
+
+    function renderMobileProjectDetail(key) {
+      const app = projectApps[key];
+      if (!app) return;
+      document.getElementById('modal-title').textContent = app.name;
+      document.getElementById('modal-subtitle').textContent = 'Project application';
+      document.getElementById('modal-icon-badge').textContent = app.icon;
+      document.getElementById('modal-body').innerHTML = `
+        <div class="space-y-4">
+          <button type="button" onclick="renderMobilePortfolioHub('projects')" class="text-xs font-semibold text-amber-300 hover:text-amber-200">← Back to projects</button>
+          <div class="rounded-2xl border border-stone-700 bg-gradient-to-br from-indigo-950/70 via-[#282442] to-fuchsia-950/35 p-5">
+            <div class="flex items-start gap-3">
+              <span class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-amber-300/60 bg-white/10 text-3xl text-amber-200">${app.icon}</span>
+              <div>
+                <h3 class="text-lg font-bold text-white">${app.name}</h3>
+                <p class="mt-1 text-xs text-violet-100/70">${app.stack}</p>
+              </div>
+            </div>
+            <p class="mt-6 text-sm leading-relaxed text-stone-200">${app.description}</p>
+            <a href="${app.url}" target="_blank" rel="noopener noreferrer" class="mt-6 inline-flex rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-bold text-stone-950 transition-colors hover:bg-amber-300">Launch live project ↗</a>
+          </div>
+        </div>
+      `;
+    }
+
     function drawLaptopDesktop() {
       if (!laptopScreenContext || !laptopScreenTexture) return;
+      if (window.innerWidth < 640) {
+        drawMobilePhoneHome();
+        return;
+      }
       const ctx = laptopScreenContext;
       ctx.fillStyle = '#24233a';
       ctx.fillRect(0, 0, 512, 320);
@@ -1516,9 +1910,11 @@
       ctx.fillStyle = '#c4b5fd';
       ctx.font = 'bold 11px sans-serif';
       ctx.fillText('LU CIO OS  /  PROJECTS', 24, 48);
-      const apps = Object.values(projectApps);
+      const apps = window.innerWidth < 640
+        ? [{ icon: '▦', shortName: 'Portfolio Hub' }]
+        : Object.values(projectApps);
       apps.forEach((app, index) => {
-        const x = 56 + index * 112;
+        const x = window.innerWidth < 640 ? 204 : 56 + index * 112;
         const isHovered = laptopScreenHover === `app:${index}`;
         ctx.fillStyle = isHovered ? 'rgba(251,191,36,0.32)' : 'rgba(255,255,255,0.12)';
         ctx.fillRect(x, 76, 64, 64);
@@ -1540,7 +1936,11 @@
       ctx.fillRect(16, 290, 22, 22);
       ctx.fillStyle = '#a8a29e';
       ctx.font = '11px sans-serif';
-      ctx.fillText('Click an app above to open a project', 50, 305);
+      ctx.fillText(
+        window.innerWidth < 640 ? 'Open Portfolio Hub to explore everything' : 'Click an app above to open a project',
+        50,
+        305
+      );
       laptopScreenTexture.needsUpdate = true;
       laptopScreenView = 'desktop';
     }
@@ -2236,7 +2636,7 @@
     // --- Build Interactive Portfolio Objects ---
     function buildInteractiveObjects() {
       // 1. LAPTOP (Projects)
-      const laptopGroup = new THREE.Group();
+      laptopGroup = new THREE.Group();
       const baseGeo = new THREE.BoxGeometry(0.68, 0.024, 0.46);
       const aluminumMat = new THREE.MeshStandardMaterial({
         color: 0xd6d3d1,
@@ -2548,6 +2948,96 @@
       scene.add(lampGroup);
     }
 
+    function configureMobileScene() {
+      interactiveObjects.forEach((object) => {
+        object.visible = object.userData.sectionKey === 'poster';
+      });
+
+      interactiveObjects = [];
+      laptopGroup.visible = false;
+      mikuGroup.visible = false;
+
+      const phoneGroup = new THREE.Group();
+      const phoneBody = new THREE.Mesh(
+        new THREE.BoxGeometry(0.92, 1.68, 0.12),
+        new THREE.MeshStandardMaterial({
+          color: 0x171625,
+          emissive: 0xf59e0b,
+          emissiveIntensity: 0,
+          metalness: 0.65,
+          roughness: 0.25
+        })
+      );
+      phoneBody.castShadow = true;
+      phoneBody.userData = { sectionKey: 'laptop', baseEmissiveIntensity: 0, groupRoot: phoneGroup };
+      phoneGroup.add(phoneBody);
+      mobilePhoneBody = phoneBody;
+
+      const phoneBezel = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.82, 1.48),
+        new THREE.MeshBasicMaterial({ color: 0x09090b })
+      );
+      phoneBezel.position.z = 0.063;
+      phoneGroup.add(phoneBezel);
+
+      const phoneScreen = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.76, 1.37),
+        new THREE.MeshStandardMaterial({
+          map: laptopScreenTexture,
+          emissiveMap: laptopScreenTexture,
+          emissive: 0xffffff,
+          emissiveIntensity: 0.72,
+          roughness: 0.15
+        })
+      );
+      phoneScreen.position.z = 0.067;
+      phoneScreen.userData = { sectionKey: 'laptop', baseEmissiveIntensity: 0.72, groupRoot: phoneGroup };
+      phoneGroup.add(phoneScreen);
+      interactiveObjects.push(phoneBody);
+      phoneScreen.visible = false;
+      mobilePhoneScreen = phoneScreen;
+
+      const speaker = new THREE.Mesh(
+        new THREE.BoxGeometry(0.12, 0.018, 0.008),
+        new THREE.MeshBasicMaterial({ color: 0x57534e })
+      );
+      speaker.position.set(0, 0.76, 0.067);
+      phoneGroup.add(speaker);
+
+      const homeButton = new THREE.Mesh(
+        new THREE.CircleGeometry(0.035, 20),
+        new THREE.MeshBasicMaterial({ color: 0x78716c })
+      );
+      homeButton.position.set(0, -0.78, 0.067);
+      phoneGroup.add(homeButton);
+
+      phoneGroup.position.set(0, 1.005, -0.08);
+      phoneGroup.scale.setScalar(0.86);
+      phoneGroup.rotation.x = -Math.PI / 2;
+      phoneGroup.rotation.y = -0.08;
+      scene.add(phoneGroup);
+      mobilePhoneGroup = phoneGroup;
+      laptopDisplayMesh = phoneScreen;
+
+      if (posterFrameMesh && posterArtMesh) {
+        posterFrameMesh.visible = true;
+        posterArtMesh.visible = true;
+        posterFrameMesh.position.set(0, 2.15, -1.57);
+        posterArtMesh.position.set(0, 2.15, -1.515);
+        posterFrameMesh.scale.setScalar(1.25);
+        posterArtMesh.scale.setScalar(1.25);
+        posterArtMesh.renderOrder = 0;
+        posterArtMesh.material.depthTest = true;
+        posterArtMesh.material.depthWrite = true;
+        posterArtMesh.material.needsUpdate = true;
+        posterFrameMesh.userData = { sectionKey: 'poster', baseEmissiveIntensity: 0 };
+        posterArtMesh.userData = { sectionKey: 'poster', baseEmissiveIntensity: 0, disableHover: true };
+        interactiveObjects.push(posterFrameMesh);
+      }
+
+      drawMobilePhoneHome();
+    }
+
     // --- Helper: Build Stylized Idol-Pose Hatsune Miku Collectible Figure ---
     function buildMikuFigure() {
       const group = new THREE.Group();
@@ -2752,12 +3242,41 @@
       const hit = raycaster.intersectObject(laptopDisplayMesh, false)[0];
       if (!hit || !hit.uv) return false;
 
-      const x = hit.uv.x * 512;
-      const y = (1 - hit.uv.y) * 320;
+      const x = hit.uv.x * laptopScreenCanvas.width;
+      const y = (1 - hit.uv.y) * laptopScreenCanvas.height;
+      if (window.innerWidth < 640 && laptopScreenView === 'desktop') {
+        const mobileApp = x >= 24 && x <= 152 && y >= 120 && y <= 208
+          ? 'projects'
+          : x >= 168 && x <= 296 && y >= 120 && y <= 208
+            ? 'about'
+            : x >= 24 && x <= 152 && y >= 238 && y <= 326
+              ? 'skills'
+              : x >= 168 && x <= 296 && y >= 238 && y <= 326
+                ? 'miku'
+                : x >= 24 && x <= 152 && y >= 356 && y <= 444
+                  ? 'music'
+                  : null;
+        if (mobileApp) {
+          laptopScreenHover = null;
+          renderMobilePortfolioHub(mobileApp);
+          document.getElementById('info-modal').classList.remove('translate-x-full');
+        }
+        return true;
+      }
       if (laptopScreenView === 'desktop' && y >= 70 && y <= 170) {
         const index = Math.floor((x - 48) / 112);
         const keys = Object.keys(projectApps);
-        if (index >= 0 && index < keys.length && x >= 48 + index * 112 && x <= 128 + index * 112) {
+        const mobileAppHit = window.innerWidth < 640 && x >= 204 && x <= 268;
+        const desktopAppHit = window.innerWidth >= 640
+          && index >= 0
+          && index < keys.length
+          && x >= 48 + index * 112
+          && x <= 128 + index * 112;
+        if (mobileAppHit) {
+          laptopScreenHover = null;
+          renderMobilePortfolioHub('projects');
+          document.getElementById('info-modal').classList.remove('translate-x-full');
+        } else if (desktopAppHit) {
           laptopScreenHover = null;
           drawLaptopProject(keys[index]);
         }
@@ -2786,14 +3305,30 @@
       const hit = raycaster.intersectObject(laptopDisplayMesh, false)[0];
       let nextHover = null;
       if (hit && hit.uv) {
-        const x = hit.uv.x * 512;
-        const y = (1 - hit.uv.y) * 320;
-        if (laptopScreenView !== 'desktop' && y < 32 && x < 120) {
+        const x = hit.uv.x * laptopScreenCanvas.width;
+        const y = (1 - hit.uv.y) * laptopScreenCanvas.height;
+        if (window.innerWidth < 640 && laptopScreenView === 'desktop') {
+          const mobileApps = [
+            ['Projects', 24, 152, 120, 208],
+            ['About Me', 168, 296, 120, 208],
+            ['Skills', 24, 152, 238, 326],
+            ['Miku', 168, 296, 238, 326],
+            ['Music', 24, 152, 356, 444]
+          ];
+          const app = mobileApps.find(([, minX, maxX, minY, maxY]) => (
+            x >= minX && x <= maxX && y >= minY && y <= maxY
+          ));
+          nextHover = app ? `mobile:${app[0]}` : null;
+        } else if (laptopScreenView !== 'desktop' && y < 32 && x < 120) {
           nextHover = 'desktop';
         } else if (laptopScreenView === 'desktop' && y >= 70 && y <= 170) {
-          const index = Math.floor((x - 48) / 112);
-          if (index >= 0 && index < Object.keys(projectApps).length && x >= 48 + index * 112 && x <= 128 + index * 112) {
-            nextHover = `app:${index}`;
+          if (window.innerWidth < 640 && x >= 204 && x <= 268) {
+            nextHover = 'app:0';
+          } else {
+            const index = Math.floor((x - 48) / 112);
+            if (index >= 0 && index < Object.keys(projectApps).length && x >= 48 + index * 112 && x <= 128 + index * 112) {
+              nextHover = `app:${index}`;
+            }
           }
         } else if (laptopScreenView !== 'desktop' && y >= 210 && y <= 265 && x >= 20 && x <= 210) {
           nextHover = 'live';
@@ -2816,12 +3351,20 @@
     }
 
     function onPointerMove(event) {
+      hasPointerPosition = true;
       mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
       mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
       updateLaptopScreenHover(event);
 
       tooltipTargetPos.x = Math.min(window.innerWidth - 190, event.clientX + 16);
       tooltipTargetPos.y = Math.max(12, event.clientY + 16);
+    }
+
+    function onPointerLeave() {
+      hasPointerPosition = true;
+      mouse.set(-10, -10);
+      updateHoverState();
+      hasPointerPosition = false;
     }
 
     function onPointerDown(event) {
@@ -2837,6 +3380,19 @@
         event.clientY - pointerDownPos.y
       );
       if (moveDist > 6) return;
+
+      if (window.innerWidth < 640 && activeSection !== 'laptop' && posterFrameMesh && posterArtMesh) {
+        mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+        mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(mouse, camera);
+        const mobilePaintingHit = raycaster.intersectObjects([posterFrameMesh, posterArtMesh], false)[0];
+        if (mobilePaintingHit) {
+          focusOnObject('laptop');
+          renderMobilePortfolioHub('gallery');
+          return;
+        }
+      }
+
       if (handleLaptopScreenClick(event)) return;
 
       mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
@@ -2849,12 +3405,28 @@
         const clickedObj = intersects[0].object;
         const sectionKey = clickedObj.userData.sectionKey;
         if (sectionKey === 'secret_miku') {
-          triggerSecretMiku();
+          if (window.innerWidth < 640) {
+            focusOnObject('laptop');
+            renderMobilePortfolioHub('miku');
+          } else {
+            triggerSecretMiku();
+          }
         } else if (sectionKey) {
           if (activeSection === sectionKey) {
             resetCameraView();
           } else {
-            focusOnObject(sectionKey);
+            const mobileHubViews = {
+              about: 'about',
+              speaker: 'music',
+              shelf: 'skills',
+              poster: 'gallery'
+            };
+            if (window.innerWidth < 640 && mobileHubViews[sectionKey]) {
+              focusOnObject('laptop');
+              renderMobilePortfolioHub(mobileHubViews[sectionKey]);
+            } else {
+              focusOnObject(sectionKey);
+            }
           }
         }
       } else if (activeSection) {
@@ -2864,6 +3436,7 @@
 
     // --- Simple, Clean Hover Highlight & Smooth Tooltip Handler ---
     function updateHoverState() {
+      if (!hasPointerPosition) return;
       raycaster.setFromCamera(mouse, camera);
       const intersects = raycaster.intersectObjects(interactiveObjects, false);
       const hoveredIntersection = activeSection === 'laptop'
@@ -2945,6 +3518,7 @@
 
       activeSection = sectionKey;
       document.getElementById('instruction-hint').style.opacity = '0';
+      document.getElementById('mobile-phone-hint').classList.add('opacity-0');
 
       const modal = document.getElementById('info-modal');
       const galleryBar = document.getElementById('gallery-controls');
@@ -2975,20 +3549,43 @@
       }
 
       if (sectionKey === 'laptop') {
-        document.getElementById('info-modal').classList.add('translate-x-full');
+        modal.classList.add('translate-x-full');
         laptopScreenView = 'desktop';
         drawLaptopDesktop();
+        if (window.innerWidth < 640) {
+          document.getElementById('mobile-phone-back').classList.add('is-visible');
+          if (mobilePhoneScreen) mobilePhoneScreen.visible = true;
+          camera.fov = 42;
+          camera.updateProjectionMatrix();
+          gsap.to(mobilePhoneGroup.scale, {
+            x: 1.12,
+            y: 1.12,
+            z: 1.12,
+            duration: 0.6,
+            ease: "power3.out"
+          });
+          gsap.to(mobilePhoneGroup.rotation, {
+            x: 0,
+            duration: 0.7,
+            ease: "power3.out"
+          });
+          gsap.to(mobilePhoneGroup.position, {
+            y: 1.92,
+            duration: 0.7,
+            ease: "power3.out"
+          });
+        }
         gsap.to(camera.position, {
           x: 0,
-          y: 1.28,
-          z: 0.62,
+          y: window.innerWidth < 640 ? 1.92 : 1.28,
+          z: window.innerWidth < 640 ? 1.35 : 0.62,
           duration: 1.1,
           ease: "power3.inOut"
         });
         gsap.to(controls.target, {
           x: 0,
-          y: 1.18,
-          z: -0.15,
+          y: window.innerWidth < 640 ? 1.92 : 1.18,
+          z: window.innerWidth < 640 ? -0.42 : -0.15,
           duration: 1.1,
           ease: "power3.inOut"
         });
@@ -3057,15 +3654,39 @@
 
       activeSection = null;
       closeMusicPlayer();
+      document.getElementById('mobile-phone-back').classList.remove('is-visible');
+      document.getElementById('mobile-phone-hint').classList.remove('opacity-0');
       document.getElementById('info-modal').classList.add('translate-x-full');
       laptopScreenView = 'desktop';
       drawLaptopDesktop();
+      if (window.innerWidth < 640 && mobilePhoneGroup) {
+        if (mobilePhoneScreen) mobilePhoneScreen.visible = false;
+        gsap.to(mobilePhoneGroup.scale, {
+          x: 0.86,
+          y: 0.86,
+          z: 0.86,
+          duration: 0.5,
+          ease: "power3.out"
+        });
+        gsap.to(mobilePhoneGroup.rotation, {
+          x: -Math.PI / 2,
+          duration: 0.6,
+          ease: "power3.out"
+        });
+        gsap.to(mobilePhoneGroup.position, {
+          y: 1.005,
+          duration: 0.6,
+          ease: "power3.out"
+        });
+      }
 
       const galleryBar = document.getElementById('gallery-controls');
       galleryBar.classList.remove('opacity-100', 'pointer-events-auto', 'translate-y-0');
       galleryBar.classList.add('opacity-0', 'pointer-events-none', 'translate-y-4');
 
       document.getElementById('instruction-hint').style.opacity = '1';
+      camera.fov = window.innerWidth < 640 ? 56 : 48;
+      camera.updateProjectionMatrix();
 
       if (posterArtMesh && posterArtMesh.material) {
         posterArtMesh.material.color.setRGB(1, 1, 1);
@@ -3077,17 +3698,17 @@
       }
 
       gsap.to(camera.position, {
-        x: defaultCamPos.x,
-        y: defaultCamPos.y,
-        z: defaultCamPos.z,
+        x: window.innerWidth < 640 ? 0 : defaultCamPos.x,
+        y: window.innerWidth < 640 ? 1.82 : defaultCamPos.y,
+        z: window.innerWidth < 640 ? 3.2 : defaultCamPos.z,
         duration: 1.1,
         ease: "power3.inOut"
       });
 
       gsap.to(controls.target, {
-        x: defaultLookAt.x,
-        y: defaultLookAt.y,
-        z: defaultLookAt.z,
+        x: window.innerWidth < 640 ? 0 : defaultLookAt.x,
+        y: window.innerWidth < 640 ? 1.72 : defaultLookAt.y,
+        z: window.innerWidth < 640 ? -0.55 : defaultLookAt.z,
         duration: 1.1,
         ease: "power3.inOut"
       });
@@ -3109,9 +3730,23 @@
 
     // --- Responsive Window Resize Handler ---
     function onWindowResize() {
+      const nextSceneModeIsMobile = window.innerWidth < 640;
+      if (sceneModeIsMobile !== nextSceneModeIsMobile) {
+        window.location.reload();
+        return;
+      }
+
+      if (!nextSceneModeIsMobile) {
+        document.getElementById('mobile-phone-back').classList.remove('is-visible');
+      }
+
       camera.aspect = window.innerWidth / window.innerHeight;
+      camera.fov = window.innerWidth < 640 ? 56 : 48;
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
+      if (activeSection === 'laptop') {
+        drawLaptopDesktop();
+      }
     }
 
     // --- Main Animation Loop ---
