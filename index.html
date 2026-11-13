@@ -5167,16 +5167,6 @@
       renderer.render(scene, camera);
     }
 
-    // Fetch visitor count from self-hosted counter (same-origin, not blocked by ad blockers)
-    (function () {
-      var el = document.getElementById("visitor-count");
-      if (!el) return;
-      fetch("/api/counter", { cache: "no-store" })
-        .then(function (r) { return r.json(); })
-        .then(function (d) { if (d && typeof d.count === "number") el.textContent = d.count.toLocaleString(); })
-        .catch(function () { el.textContent = "--"; });
-    })();
-
     window.onload = init;
   </script>
   <!-- Visitor counter (bottom left) -->
@@ -5185,5 +5175,23 @@
     <span class="vc-label">VISITORS</span>
     <span id="visitor-count" class="vc-number">--</span>
   </div>
+  <script>
+    (function () {
+      var el = document.getElementById("visitor-count");
+      if (!el) return;
+      var tries = 0;
+      function load() {
+        fetch("/api/v", { cache: "no-store" })
+          .then(function (r) { return r.json(); })
+          .then(function (d) { if (d && typeof d.count === "number") el.textContent = d.count.toLocaleString(); else throw new Error("bad"); })
+          .catch(function () {
+            if (tries < 2) { tries++; setTimeout(load, 1500); }
+            else { el.textContent = "--"; }
+          });
+      }
+      load();
+    })();
+  </script>
+
 </body>
 </html>
