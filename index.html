@@ -1232,9 +1232,18 @@
         }
       });
 
+      let cameraMovedWhilePhoneOpen = false;
+      let lastCamPos = new THREE.Vector3();
+      controls.addEventListener('change', () => {
+        if (camera.position.distanceTo(lastCamPos) > 0.004) cameraMovedWhilePhoneOpen = true;
+        lastCamPos.copy(camera.position);
+      });
       controls.addEventListener('end', () => {
+        const moved = cameraMovedWhilePhoneOpen;
+        cameraMovedWhilePhoneOpen = false;
         const phoneOpen = document.body.classList.contains('phone-open');
-        if (!activeSection || phoneOpen) {
+        const shouldReset = !activeSection || (phoneOpen && moved);
+        if (shouldReset) {
           if (autoResetTimer) clearTimeout(autoResetTimer);
           autoResetTimer = setTimeout(() => {
             if (!activeSection || document.body.classList.contains('phone-open')) {
