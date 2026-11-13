@@ -2207,20 +2207,20 @@
       updatePhoneBackLabel();
     }
 
-    function phoneSelect(view) {
+    function phoneSelect(view, focusId) {
       if (view === 'home') {
         phoneStack = [{ view: 'home', param: null }];
       } else {
         phoneStack = [{ view: 'home', param: null }, { view: view, param: null }];
       }
-      phoneHoverId = null;
+      phoneHoverId = focusId || null;
       phoneDraw();
       updatePhoneBackLabel();
     }
 
-    function phonePush(view, param) {
+    function phonePush(view, param, focusId) {
       phoneStack.push({ view: view, param: param === undefined ? null : param });
-      phoneHoverId = null;
+      phoneHoverId = focusId || null;
       phoneDraw();
       updatePhoneBackLabel();
     }
@@ -2264,15 +2264,17 @@
 
     function handlePhoneHit(id) {
       if (!id) return;
+      // Show the focus indicator on the phone screen for the target we just tapped/aimed at.
+      phoneHoverId = id;
       const parts = id.split(':');
       if (parts[0] === 'nav') {
-        phoneSelect(parts[1]);
+        phoneSelect(parts[1], id);
       } else if (id === 'back') {
         phoneGoBack();
       } else if (parts[0] === 'open') {
-        if (parts[1] === 'project') phonePush('project', parts[2]);
-        else if (parts[1] === 'art') phonePush('art', Number(parts[2]));
-        else phonePush(parts[1]);
+        if (parts[1] === 'project') phonePush('project', parts[2], id);
+        else if (parts[1] === 'art') phonePush('art', Number(parts[2]), id);
+        else phonePush(parts[1], null, id);
       } else if (parts[0] === 'live') {
         const app = projectApps[parts[1]];
         if (app) window.open(app.url, '_blank', 'noopener,noreferrer');
@@ -2281,10 +2283,12 @@
       } else if (parts[0] === 'art' && parts[1] === 'prev') {
         const i = Number(phActive().param) || 0;
         phoneStack[phoneStack.length - 1] = { view: 'art', param: (i - 1 + galleryArtworks.length) % galleryArtworks.length };
+        phoneHoverId = 'art:prev';
         phoneDraw();
       } else if (parts[0] === 'art' && parts[1] === 'next') {
         const i = Number(phActive().param) || 0;
         phoneStack[phoneStack.length - 1] = { view: 'art', param: (i + 1) % galleryArtworks.length };
+        phoneHoverId = 'art:next';
         phoneDraw();
       } else if (id === 'art:room') {
         const i = Number(phActive().param) || 0;
@@ -4416,6 +4420,15 @@
 
       if (mikuVisible) {
         mikuGroup.visible = true;
+        if (window.gsap && window.gsap.killTweensOf) {
+          gsap.killTweensOf(camera.position);
+          gsap.killTweensOf(controls.target);
+        }
+        // Frame the camera on Miku so the summoned figure stays inside the view.
+        controls.target.set(0.72, 1.05, 0.25);
+        camera.position.set(0, 1.6, 2.05);
+        camera.lookAt(controls.target);
+        controls.update();
         gsap.to(mikuGroup.scale, {
           x: 1, y: 1, z: 1,
           duration: 0.75,
