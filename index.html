@@ -649,6 +649,7 @@
     let crystalMesh = null;
     let mikuGroup = null;
     let mikuVisible = false;
+    let mikuAutoHideTimer = null;
     let tooltipEl = null;
     let tooltipTargetPos = { x: 0, y: 0 };
     let tooltipCurrentPos = { x: 0, y: 0 };
@@ -4440,7 +4441,22 @@
           ease: "power2.out"
         });
         toastText.textContent = "Secret Unlocked: Hatsune Miku appeared on the desk!";
+        // Auto-hide after ~2s: shrink Miku away, then return to the default main view.
+        if (mikuAutoHideTimer) clearTimeout(mikuAutoHideTimer);
+        mikuAutoHideTimer = setTimeout(() => {
+          if (!mikuGroup || !mikuGroup.visible) return;
+          mikuVisible = false;
+          gsap.to(mikuGroup.scale, {
+            x: 0.001, y: 0.001, z: 0.001,
+            duration: 0.35,
+            ease: "power2.in",
+            onComplete: () => { mikuGroup.visible = false; }
+          });
+          toastText.textContent = "Hatsune Miku tucked back away!";
+          resetCameraView();
+        }, 2000);
       } else {
+        if (mikuAutoHideTimer) { clearTimeout(mikuAutoHideTimer); mikuAutoHideTimer = null; }
         gsap.to(mikuGroup.scale, {
           x: 0.001, y: 0.001, z: 0.001,
           duration: 0.35,
