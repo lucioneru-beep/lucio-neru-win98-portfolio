@@ -1233,19 +1233,26 @@
       });
 
       let cameraMovedWhilePhoneOpen = false;
+      let cameraMovedWhileLaptopOpen = false;
       let lastCamPos = new THREE.Vector3();
       controls.addEventListener('change', () => {
-        if (camera.position.distanceTo(lastCamPos) > 0.004) cameraMovedWhilePhoneOpen = true;
+        if (camera.position.distanceTo(lastCamPos) > 0.004) {
+          if (document.body.classList.contains('phone-open')) cameraMovedWhilePhoneOpen = true;
+          if (activeSection === 'laptop') cameraMovedWhileLaptopOpen = true;
+        }
         lastCamPos.copy(camera.position);
       });
       controls.addEventListener('end', () => {
-        const moved = cameraMovedWhilePhoneOpen;
+        const phoneMoved = cameraMovedWhilePhoneOpen;
+        const laptopMoved = cameraMovedWhileLaptopOpen;
         cameraMovedWhilePhoneOpen = false;
+        cameraMovedWhileLaptopOpen = false;
         const phoneOpen = document.body.classList.contains('phone-open');
-        const shouldReset = !activeSection || (phoneOpen && moved);
+        const shouldReset = !activeSection || (phoneOpen && phoneMoved) || (activeSection === 'laptop' && !phoneOpen && laptopMoved);
         if (shouldReset) {
           if (autoResetTimer) clearTimeout(autoResetTimer);
           autoResetTimer = setTimeout(() => {
+            autoResetTimer = null;
             if (!activeSection) {
               resetCameraView();
             } else if (document.body.classList.contains('phone-open')) {
@@ -1256,6 +1263,16 @@
               }
               controls.target.set(0, 1.92, -0.42);
               camera.position.set(0, 1.92, 1.6);
+              camera.lookAt(controls.target);
+              controls.update();
+            } else if (activeSection === 'laptop') {
+              // Return only the camera angle to its default laptop framing.
+              if (window.gsap && window.gsap.killTweensOf) {
+                gsap.killTweensOf(camera.position);
+                gsap.killTweensOf(controls.target);
+              }
+              controls.target.set(0, 1.18, -0.15);
+              camera.position.set(0, 1.28, 0.62);
               camera.lookAt(controls.target);
               controls.update();
             }
@@ -4763,6 +4780,8 @@
       if (autoResetTimer) {
         clearTimeout(autoResetTimer);
         autoResetTimer = null;
+      cameraMovedWhilePhoneOpen = false;
+      cameraMovedWhileLaptopOpen = false;
       }
 
       activeSection = sectionKey;
