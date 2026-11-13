@@ -166,7 +166,8 @@
 
       #visitor-counter {
         left: 0.6rem;
-        bottom: calc(0.6rem + var(--safe-b) + var(--dock-h) + 0.35rem) !important;
+        top: calc(0.6rem + var(--safe-t)) !important;
+        bottom: auto !important;
       }
 
       #instruction-hint > div {
@@ -2416,9 +2417,15 @@
         phoneSelect(parts[1], id);
       } else if (id === 'back') {
         phoneGoBack();
+      } else if (id === 'lucio:advance') {
+        advanceLucioDialogue();
       } else if (parts[0] === 'open') {
         if (parts[1] === 'project') phonePush('project', parts[2], id);
         else if (parts[1] === 'art') phonePush('art', Number(parts[2]), id);
+        else if (parts[1] === 'lucio') {
+          phonePush('lucio', null, id);
+          openLucioApp();
+        }
         else phonePush(parts[1], null, id);
       } else if (parts[0] === 'live') {
         const app = projectApps[parts[1]];
@@ -2971,6 +2978,54 @@
       phText(ctx, 'Audio keeps playing while you explore', PHONE_W / 2, 470, 8, PHONE_UI.dim, 500, 'center');
     }
 
+    function phScreenLucio(ctx) {
+      let y = phDrawSubHeader(ctx, 'lucio.exe', 'Webcam chat');
+      const scene = lucioScenes[lucioCurrentSceneKey] || lucioScenes.greet;
+      const spriteKey = lucioBlinkActive ? 'blink' : (scene.sprite || 'greet');
+      const img = lucioSprites[spriteKey];
+
+      phPanel(ctx, PHONE_PAD, y + 4, 288, 235, {
+        radius: 14,
+        fill: '#171625',
+        stroke: PHONE_UI.strokeStrong,
+        focused: phHover('lucio:advance')
+      });
+      // sprite area
+      if (img && img.complete && img.naturalWidth) {
+        const areaX = PHONE_PAD + 6, areaY = y + 14, areaW = 276, areaH = 218;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(areaX, areaY, areaW, areaH);
+        ctx.clip();
+        const baseScale = Math.min(areaW / img.naturalWidth, areaH / img.naturalHeight);
+        const scale = baseScale * 1.35; // zoom closer
+        const dw = img.naturalWidth * scale;
+        const dh = img.naturalHeight * scale;
+        const dx = areaX + (areaW - dw) / 2;
+        const dy = areaY + areaH - dh + dh * 0.04;
+        ctx.drawImage(img, dx, dy, dw, dh);
+        ctx.restore();
+      } else {
+        phIcon(ctx, 'sparkle', PHONE_W / 2, y + 110, 40, PHONE_UI.amber);
+      }
+      // mood chip
+      phPanel(ctx, PHONE_PAD + 12, y + 12, 70, 20, { radius: 10, fill: 'rgba(251,191,36,0.15)', stroke: 'rgba(251,191,36,0.35)' });
+      phText(ctx, (scene.mood || 'greet').toUpperCase(), PHONE_PAD + 47, y + 26, 8.5, PHONE_UI.amberText, 700, 'center');
+
+      // dialogue box
+      const by = y + 247;
+      phPanel(ctx, PHONE_PAD, by, 288, 96, { radius: 14, fill: 'rgba(255,255,255,0.03)', stroke: PHONE_UI.stroke, focused: phHover('lucio:advance') });
+      phText(ctx, 'LUCIO', PHONE_PAD + 14, by + 20, 10, PHONE_UI.amberText, 700);
+      const text = (lucioCurrentDialogueEntry && lucioCurrentDialogueEntry.text) || getLucioDialogueText(lucioCurrentSceneKey);
+      phWrap(ctx, String(text).replace(/\n/g, ' '), PHONE_PAD + 14, by + 38, 260, 15, 10.5, PHONE_UI.body, 400, 3);
+
+      // tap to talk button
+      phPanel(ctx, PHONE_PAD, 452, 288, 34, { radius: 12, fill: 'rgba(245,158,11,0.14)', stroke: 'rgba(245,158,11,0.35)', focused: phHover('lucio:advance') });
+      phText(ctx, 'Tap to talk ▶', PHONE_W / 2, 474, 11, PHONE_UI.amberText, 700, 'center');
+
+      phAddHit('lucio:advance', PHONE_PAD, y + 4, 288, 490 - (y + 4));
+    }
+
     function phScreenMiku(ctx) {
       let y = phDrawSubHeader(ctx, 'Secret Guest', 'Hatsune Miku');
 
@@ -3003,6 +3058,7 @@
       const rows = [
         ['open:about', 'user', 'About Me', 'Background and focus', PHONE_UI.amberText],
         ['nav:skills', 'bolt', 'Skills', 'Tools and strengths', PHONE_UI.sky],
+        ['open:lucio', 'sparkle', 'lucio.exe', 'Chat with Lucio', PHONE_UI.amberText],
         ['open:music', 'speaker', 'Music', 'Original soundtrack', PHONE_UI.amberText],
         ['nav:gallery', 'image', 'Art Gallery', '8 illustrations', PHONE_UI.rose],
         ['open:miku', 'sparkle', 'Secret Guest', 'Hatsune Miku', PHONE_UI.teal]
@@ -3055,6 +3111,7 @@
       else if (view === 'art') phScreenArt(ctx);
       else if (view === 'music') phScreenMusic(ctx);
       else if (view === 'miku') phScreenMiku(ctx);
+      else if (view === 'lucio') phScreenLucio(ctx);
       else if (view === 'more') phScreenMore(ctx);
       else phScreenHome(ctx);
 
@@ -3297,6 +3354,12 @@
       `;
     }
 
+    function getLaptopDesktopApps() {
+      const apps = Object.entries(projectApps).map(([key, app]) => ({ key, icon: app.icon, shortName: app.shortName, type: 'project' }));
+      apps.push({ key: 'lucio', icon: '💬', shortName: 'lucio.exe', type: 'lucio' });
+      return apps;
+    }
+
     function drawLaptopDesktop() {
       if (!laptopScreenContext || !laptopScreenTexture) return;
       if (window.innerWidth < 768) {
@@ -3316,25 +3379,26 @@
       });
       ctx.fillStyle = '#c4b5fd';
       ctx.font = 'bold 11px sans-serif';
-      ctx.fillText('LU CIO OS  /  PROJECTS', 24, 48);
+      ctx.fillText('LUCIO OS  /  PROJECTS', 24, 48);
       const apps = window.innerWidth < 768
-        ? [{ icon: '▦', shortName: 'Portfolio Hub' }]
-        : Object.values(projectApps);
+        ? [{ icon: '▦', shortName: 'Portfolio Hub', key: 'hub', type: 'hub' }]
+        : getLaptopDesktopApps();
       apps.forEach((app, index) => {
-        const x = window.innerWidth < 768 ? 204 : 56 + index * 112;
+        const x = window.innerWidth < 768 ? 204 : 56 + index * 84;
+        const w = window.innerWidth < 768 ? 64 : 56;
         const isHovered = laptopScreenHover === `app:${index}`;
         ctx.fillStyle = isHovered ? 'rgba(251,191,36,0.32)' : 'rgba(255,255,255,0.12)';
-        ctx.fillRect(x, 76, 64, 64);
+        ctx.fillRect(x, 76, w, 64);
         ctx.strokeStyle = isHovered ? '#fef3c7' : '#fcd34d';
         ctx.lineWidth = isHovered ? 3 : 1;
-        ctx.strokeRect(x, 76, 64, 64);
+        ctx.strokeRect(x, 76, w, 64);
         ctx.fillStyle = '#fde68a';
-        ctx.font = 'bold 28px sans-serif';
+        ctx.font = 'bold 24px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(app.icon, x + 32, 115);
+        ctx.fillText(app.icon, x + w / 2, 113);
         ctx.fillStyle = '#f5f5f4';
-        ctx.font = '11px sans-serif';
-        ctx.fillText(app.shortName, x + 32, 158);
+        ctx.font = '10px sans-serif';
+        ctx.fillText(app.shortName, x + w / 2, 156);
       });
       ctx.textAlign = 'left';
       ctx.fillStyle = '#171625';
@@ -3344,7 +3408,7 @@
       ctx.fillStyle = '#a8a29e';
       ctx.font = '11px sans-serif';
       ctx.fillText(
-        window.innerWidth < 768 ? 'Open Portfolio Hub to explore everything' : 'Click an app above to open a project',
+        window.innerWidth < 768 ? 'Open Portfolio Hub to explore everything' : 'Click an app above to open',
         50,
         305
       );
@@ -3400,6 +3464,263 @@
       laptopScreenTexture.needsUpdate = true;
       laptopScreenView = key;
     }
+
+    function drawLaptopLucio() {
+      if (!laptopScreenContext || !laptopScreenTexture) return;
+      if (window.innerWidth < 768) {
+        phoneDraw();
+        return;
+      }
+      const ctx = laptopScreenContext;
+      const w = 512, h = 320;
+      ctx.fillStyle = '#24233a';
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#171625';
+      ctx.fillRect(0, 0, w, 24);
+      const desktopHovered = laptopScreenHover === 'desktop';
+      ctx.fillStyle = desktopHovered ? '#fcd34d' : '#fbbf24';
+      ctx.fillRect(12, 3, 106, 18);
+      ctx.fillStyle = '#1c1917';
+      ctx.font = 'bold 10px sans-serif';
+      ctx.fillText('← DESKTOP', 25, 16);
+      ctx.fillStyle = '#c4b5fd';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText('lucio.exe', w - 16, 16);
+      ctx.textAlign = 'left';
+
+      // webcam/sprite panel
+      ctx.fillStyle = '#1a1928';
+      ctx.fillRect(20, 40, 220, 210);
+      ctx.strokeStyle = '#3f3d56';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(20, 40, 220, 210);
+      // inner frame
+      ctx.fillStyle = '#0f0e18';
+      ctx.fillRect(30, 50, 200, 190);
+
+      const scene = lucioScenes[lucioCurrentSceneKey] || lucioScenes.greet;
+      const spriteKey = lucioBlinkActive ? 'blink' : (scene.sprite || 'greet');
+      const img = lucioSprites[spriteKey];
+      if (img && img.complete && img.naturalWidth) {
+        const frameX = 30, frameY = 50, frameW = 200, frameH = 190;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(frameX, frameY, frameW, frameH);
+        ctx.clip();
+        const baseScale = Math.min(frameW / img.naturalWidth, frameH / img.naturalHeight);
+        const scale = baseScale * 1.35; // zoom closer
+        const dw = img.naturalWidth * scale;
+        const dh = img.naturalHeight * scale;
+        const dx = frameX + (frameW - dw) / 2;
+        const dy = frameY + frameH - dh + dh * 0.04; // keep bottom anchored, slight push
+        ctx.drawImage(img, dx, dy, dw, dh);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = 'bold 48px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('💬', 130, 155);
+        ctx.textAlign = 'left';
+      }
+
+      // mood badge
+      ctx.fillStyle = 'rgba(251,191,36,0.15)';
+      ctx.fillRect(30, 50, 70, 18);
+      ctx.fillStyle = '#fcd34d';
+      ctx.font = 'bold 10px sans-serif';
+      ctx.fillText((scene.mood || 'greet').toUpperCase(), 38, 63);
+
+      // dialogue panel
+      ctx.fillStyle = '#171625';
+      ctx.fillRect(255, 40, 237, 210);
+      ctx.strokeStyle = '#3f3d56';
+      ctx.strokeRect(255, 40, 237, 210);
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.fillText('LUCIO', 270, 62);
+      ctx.fillStyle = '#e7e5e4';
+      ctx.font = '13px sans-serif';
+      const text = (lucioCurrentDialogueEntry && lucioCurrentDialogueEntry.text) || getLucioDialogueText(lucioCurrentSceneKey);
+      const words = String(text).split(/\s+/);
+      let line = '';
+      let ty = 90;
+      const maxWidth = 210;
+      const lines = String(text).split('\n');
+      lines.forEach((seg) => {
+        const segWords = seg.split(' ');
+        let l = '';
+        segWords.forEach(word => {
+          const test = l ? l + ' ' + word : word;
+          if (ctx.measureText(test).width > maxWidth && l) {
+            ctx.fillText(l, 270, ty);
+            l = word;
+            ty += 20;
+          } else {
+            l = test;
+          }
+        });
+        if (l) { ctx.fillText(l, 270, ty); ty += 20; }
+      });
+
+      // advance hint button
+      const advHovered = laptopScreenHover === 'lucio:advance';
+      ctx.fillStyle = advHovered ? '#fde68a' : '#fbbf24';
+      ctx.fillRect(270, 210, 150, 28);
+      ctx.fillStyle = '#1c1917';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.fillText('CLICK TO TALK  ▶', 290, 229);
+
+      ctx.fillStyle = '#171625';
+      ctx.fillRect(0, 282, 512, 38);
+      ctx.fillStyle = '#a8a29e';
+      ctx.font = '11px sans-serif';
+      ctx.fillText('Click sprite or button to advance dialogue', 18, 305);
+      laptopScreenTexture.needsUpdate = true;
+      laptopScreenView = 'lucio';
+    }
+
+    // --- Lucio.exe (in-laptop character) ---
+    const lucioSprites = {};
+    const lucioSpriteNames = ['greet', 'idle', 'talk', 'nervous', 'blink', 'cry-unc', 'i-can-teach'];
+    lucioSpriteNames.forEach(name => {
+      const img = new Image();
+      img.src = 'portfolio-assets/sprites/' + name + '.png';
+      lucioSprites[name] = img;
+    });
+
+    const lucioScenes = {
+      greet:   { mood: 'greet',   sprite: 'greet',   line: 'yahallo, lucio here!' },
+      idle:    { mood: 'idle',    sprite: 'idle',    line: '...\nclick me if you want me to talk again.' },
+      talk:    { mood: 'talk',    sprite: 'talk',    dialogues: [
+        "i lowk like drawing, unc, music, and vocaloid.",
+        "if there's a will, there's a way.",
+        'BLESS.'
+      ] },
+      nervous: { mood: 'nervous', sprite: 'nervous', dialogues: [
+        "i often collect miku figures and other nerdy stuffs for fun!",
+        "i don't know what else to put in the dialogue, this was all planned in my head ;3;",
+        "i hope my clients don't know that sometimes the reason why i'm late on submitting my works is because i procrastinate..",
+        "i did mentioned that i like collecting.. but i hate that i'm always broke and almost no money because of it.."
+      ] },
+      blink:   { mood: 'blink',   sprite: 'blink',   line: 'wait, let me process that for a second.' },
+      cryUnc:  { mood: 'cry-unc', sprite: 'cry-unc', dialogues: [
+        'unc, you really do hate me..'
+      ] }
+    };
+
+    const lucioDialogueQueue = [
+      { sceneKey: 'talk', dialogueIndex: 0 },
+      { sceneKey: 'nervous', dialogueIndex: 0 },
+      { sceneKey: 'talk', dialogueIndex: 1 },
+      { sceneKey: 'nervous', dialogueIndex: 1 },
+      { sceneKey: 'talk', dialogueIndex: 2 },
+      { sceneKey: 'nervous', dialogueIndex: 2 },
+      { sceneKey: 'nervous', dialogueIndex: 3 },
+      { sceneKey: 'cryUnc', dialogueIndex: 0 }
+    ];
+
+    let lucioDialogueQueueIndex = 0;
+    let lucioIdleTimeout = null;
+    let lucioCurrentSceneKey = 'greet';
+    let lucioCurrentDialogueEntry = null;
+    let lucioHasGreeted = false;
+    let lucioBlinkInterval = null;
+    let lucioBlinkRestoreTimeout = null;
+    let lucioBlinkActive = false;
+
+    function getLucioDialogueText(sceneKey, dialogueIndex = 0) {
+      const scene = lucioScenes[sceneKey] || lucioScenes.greet;
+      if (Array.isArray(scene.dialogues) && scene.dialogues.length > 0) {
+        return scene.dialogues[Math.min(dialogueIndex, scene.dialogues.length - 1)];
+      }
+      return scene.line || '';
+    }
+
+    function clearLucioBlink() {
+      lucioBlinkActive = false;
+      clearTimeout(lucioBlinkRestoreTimeout);
+      lucioBlinkRestoreTimeout = null;
+    }
+
+    function setLucioScene(sceneKey, dialogueIndex = 0) {
+      const scene = lucioScenes[sceneKey] || lucioScenes.greet;
+      lucioCurrentSceneKey = sceneKey in lucioScenes ? sceneKey : 'greet';
+      lucioCurrentDialogueEntry = { sceneKey: lucioCurrentSceneKey, dialogueIndex, text: getLucioDialogueText(lucioCurrentSceneKey, dialogueIndex) };
+    }
+
+    function renderLucioCanvasView() {
+      if (laptopScreenView === 'lucio') drawLaptopLucio();
+      if (window.innerWidth < 768 && phActive().view === 'lucio') phoneDraw();
+    }
+
+    function scheduleLucioIdle() {
+      clearTimeout(lucioIdleTimeout);
+      lucioIdleTimeout = setTimeout(() => {
+        clearLucioBlink();
+        setLucioScene('idle');
+        renderLucioCanvasView();
+      }, 10000);
+    }
+
+    function advanceLucioDialogue() {
+      clearLucioBlink();
+      if (lucioDialogueQueue.length === 0) {
+        setLucioScene('idle');
+      } else {
+        if (lucioDialogueQueueIndex >= lucioDialogueQueue.length) {
+          lucioDialogueQueueIndex = 0;
+        }
+        const queueItem = lucioDialogueQueue[lucioDialogueQueueIndex];
+        setLucioScene(queueItem.sceneKey, queueItem.dialogueIndex);
+        lucioDialogueQueueIndex += 1;
+      }
+      renderLucioCanvasView();
+      scheduleLucioIdle();
+    }
+
+    function openLucioApp() {
+      clearLucioBlink();
+      clearTimeout(lucioIdleTimeout);
+      if (!lucioHasGreeted) {
+        lucioHasGreeted = true;
+        lucioDialogueQueueIndex = 0;
+        setLucioScene('greet');
+      } else {
+        advanceLucioDialogue();
+        return;
+      }
+      renderLucioCanvasView();
+      scheduleLucioIdle();
+    }
+
+    function startLucioBlinkLoop() {
+      if (lucioBlinkInterval) return;
+      lucioBlinkInterval = window.setInterval(() => {
+        if (lucioBlinkActive) return;
+        const isLaptopLucio = laptopScreenView === 'lucio' && activeSection === 'laptop';
+        const isPhoneLucio = window.innerWidth < 768 && phActive().view === 'lucio';
+        if (!isLaptopLucio && !isPhoneLucio) return;
+        // Blink only when idle
+        if (lucioCurrentSceneKey !== 'idle') return;
+        const restore = lucioCurrentDialogueEntry ? { ...lucioCurrentDialogueEntry } : null;
+        lucioBlinkActive = true;
+        renderLucioCanvasView();
+        clearTimeout(lucioBlinkRestoreTimeout);
+        lucioBlinkRestoreTimeout = setTimeout(() => {
+          lucioBlinkActive = false;
+          if (restore) {
+            lucioCurrentSceneKey = restore.sceneKey;
+            lucioCurrentDialogueEntry = restore;
+          } else {
+            lucioCurrentSceneKey = 'idle';
+          }
+          renderLucioCanvasView();
+        }, 500);
+      }, 10000);
+    }
+
+    startLucioBlinkLoop();
 
     // --- Helper: Floating 3D Text Badge ---
     function createFloatingTextBadge(text, accentColor = '#f59e0b') {
@@ -4720,15 +5041,19 @@
         return true;
       }
       if (laptopScreenView === 'desktop' && y >= 70 && y <= 170) {
-        const index = Math.floor((x - 48) / 112);
-        const keys = Object.keys(projectApps);
-        const desktopAppHit = index >= 0
-          && index < keys.length
-          && x >= 48 + index * 112
-          && x <= 128 + index * 112;
+        const apps = getLaptopDesktopApps();
+        const index = Math.floor((x - 56) / 84);
+        const appX = 56 + index * 84;
+        const desktopAppHit = index >= 0 && index < apps.length && x >= appX && x <= appX + 56;
         if (desktopAppHit) {
           laptopScreenHover = null;
-          drawLaptopProject(keys[index]);
+          const app = apps[index];
+          if (app.type === 'lucio') {
+            openLucioApp();
+            if (laptopScreenView !== 'lucio') drawLaptopLucio();
+          } else if (app.type === 'project') {
+            drawLaptopProject(app.key);
+          }
         }
         return true;
       }
@@ -4737,7 +5062,14 @@
         drawLaptopDesktop();
         return true;
       }
-      if (laptopScreenView !== 'desktop' && y >= 210 && y <= 265 && x >= 20 && x <= 210) {
+      if (laptopScreenView === 'lucio') {
+        // sprite area or advance button
+        if ((x >= 30 && x <= 230 && y >= 50 && y <= 240) || (x >= 270 && x <= 420 && y >= 210 && y <= 238)) {
+          advanceLucioDialogue();
+        }
+        return true;
+      }
+      if (laptopScreenView !== 'desktop' && projectApps[laptopScreenView] && y >= 210 && y <= 265 && x >= 20 && x <= 210) {
         window.open(projectApps[laptopScreenView].url, '_blank', 'noopener,noreferrer');
         return true;
       }
@@ -4764,11 +5096,17 @@
         if (laptopScreenView !== 'desktop' && y < 32 && x < 120) {
           nextHover = 'desktop';
         } else if (laptopScreenView === 'desktop' && y >= 70 && y <= 170) {
-          const index = Math.floor((x - 48) / 112);
-          if (index >= 0 && index < Object.keys(projectApps).length && x >= 48 + index * 112 && x <= 128 + index * 112) {
+          const apps = getLaptopDesktopApps();
+          const index = Math.floor((x - 56) / 84);
+          const appX = 56 + index * 84;
+          if (index >= 0 && index < apps.length && x >= appX && x <= appX + 56) {
             nextHover = `app:${index}`;
           }
-        } else if (laptopScreenView !== 'desktop' && y >= 210 && y <= 265 && x >= 20 && x <= 210) {
+        } else if (laptopScreenView === 'lucio') {
+          if ((x >= 30 && x <= 230 && y >= 50 && y <= 240) || (x >= 270 && x <= 420 && y >= 210 && y <= 238)) {
+            nextHover = 'lucio:advance';
+          }
+        } else if (laptopScreenView !== 'desktop' && laptopScreenView !== 'lucio' && projectApps[laptopScreenView] && y >= 210 && y <= 265 && x >= 20 && x <= 210) {
           nextHover = 'live';
         }
       }
@@ -4776,6 +5114,8 @@
         laptopScreenHover = nextHover;
         if (laptopScreenView === 'desktop') {
           drawLaptopDesktop();
+        } else if (laptopScreenView === 'lucio') {
+          drawLaptopLucio();
         } else {
           drawLaptopProject(laptopScreenView);
         }
