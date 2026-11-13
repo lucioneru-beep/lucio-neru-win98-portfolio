@@ -101,9 +101,9 @@
     }
 
     /* ==========================================================
-       MOBILE LAYOUT  (phones — up to 639px)
+       MOBILE LAYOUT  (phones & tablets — up to 767px)
        ========================================================== */
-    @media (max-width: 639px) {
+    @media (max-width: 767px) {
       :root {
         --dock-h: 4.25rem;
         --safe-b: env(safe-area-inset-bottom, 0px);
@@ -467,7 +467,7 @@
     </div>
   </header>
 
-  <!-- Mobile Bottom Navigation Dock (visible below 640px only) -->
+  <!-- Mobile Bottom Navigation Dock (visible below 768px only) -->
   <nav id="mobile-dock" aria-label="Portfolio navigation">
     <button type="button" class="dock-btn" data-dock="studio" onclick="openMobileDock('studio')" aria-label="Studio view">
       <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 10.2 12 3l9 7.2M5.5 9v10.5h13V9"/></svg>
@@ -1109,7 +1109,7 @@
     function init() {
       const container = document.getElementById('canvas-container');
       tooltipEl = document.getElementById('tooltip');
-      sceneModeIsMobile = window.innerWidth < 640;
+      sceneModeIsMobile = window.innerWidth < 768;
 
       // 1. Scene & Atmosphere
       scene = new THREE.Scene();
@@ -1118,13 +1118,13 @@
 
       // 2. Camera Setup
       camera = new THREE.PerspectiveCamera(
-        window.innerWidth < 640 ? 56 : 48,
+        window.innerWidth < 768 ? 56 : 48,
         window.innerWidth / window.innerHeight,
         0.1,
         40
       );
       camera.position.copy(defaultCamPos);
-      if (window.innerWidth < 640) {
+      if (window.innerWidth < 768) {
         camera.position.z = 3.15;
       }
 
@@ -1194,7 +1194,7 @@
       buildInteractiveObjects();
       mikuGroup = buildMikuFigure();
       scene.add(mikuGroup);
-      if (window.innerWidth < 640) {
+      if (window.innerWidth < 768) {
         configureMobileScene();
         camera.fov = 48;
         camera.position.set(0, 1.82, 3.2);
@@ -1934,8 +1934,8 @@
       const canvas = document.createElement('canvas');
       // The phone screen is supersampled (2x the 320x560 design space) so the
       // in-3D UI stays crisp once it is mapped onto the device.
-      canvas.width = window.innerWidth < 640 ? 640 : 512;
-      canvas.height = window.innerWidth < 640 ? 1120 : 320;
+      canvas.width = window.innerWidth < 768 ? 640 : 512;
+      canvas.height = window.innerWidth < 768 ? 1120 : 320;
       const ctx = canvas.getContext('2d');
       laptopScreenCanvas = canvas;
       laptopScreenContext = ctx;
@@ -2252,7 +2252,7 @@
     }
 
     function phoneHitTest(canvasX, canvasY) {
-      if (!laptopScreenCanvas || window.innerWidth >= 640) return null;
+      if (!laptopScreenCanvas || window.innerWidth >= 768) return null;
       const x = canvasX / (laptopScreenCanvas.width / PHONE_W);
       const y = canvasY / (laptopScreenCanvas.height / PHONE_H);
       for (let i = phoneHitRegions.length - 1; i >= 0; i--) {
@@ -2823,7 +2823,7 @@
     /* ---------- renderer ---------- */
     function phoneDraw() {
       if (!laptopScreenContext || !laptopScreenTexture || !laptopScreenCanvas) return;
-      if (window.innerWidth >= 640) return;
+      if (window.innerWidth >= 768) return;
 
       const ctx = laptopScreenContext;
       const cw = laptopScreenCanvas.width;
@@ -3097,7 +3097,7 @@
 
     function drawLaptopDesktop() {
       if (!laptopScreenContext || !laptopScreenTexture) return;
-      if (window.innerWidth < 640) {
+      if (window.innerWidth < 768) {
         phoneDraw();
         return;
       }
@@ -3115,11 +3115,11 @@
       ctx.fillStyle = '#c4b5fd';
       ctx.font = 'bold 11px sans-serif';
       ctx.fillText('LU CIO OS  /  PROJECTS', 24, 48);
-      const apps = window.innerWidth < 640
+      const apps = window.innerWidth < 768
         ? [{ icon: '▦', shortName: 'Portfolio Hub' }]
         : Object.values(projectApps);
       apps.forEach((app, index) => {
-        const x = window.innerWidth < 640 ? 204 : 56 + index * 112;
+        const x = window.innerWidth < 768 ? 204 : 56 + index * 112;
         const isHovered = laptopScreenHover === `app:${index}`;
         ctx.fillStyle = isHovered ? 'rgba(251,191,36,0.32)' : 'rgba(255,255,255,0.12)';
         ctx.fillRect(x, 76, 64, 64);
@@ -3142,7 +3142,7 @@
       ctx.fillStyle = '#a8a29e';
       ctx.font = '11px sans-serif';
       ctx.fillText(
-        window.innerWidth < 640 ? 'Open Portfolio Hub to explore everything' : 'Click an app above to open a project',
+        window.innerWidth < 768 ? 'Open Portfolio Hub to explore everything' : 'Click an app above to open a project',
         50,
         305
       );
@@ -4457,7 +4457,7 @@
 
       const x = hit.uv.x * laptopScreenCanvas.width;
       const y = (1 - hit.uv.y) * laptopScreenCanvas.height;
-      if (window.innerWidth < 640) {
+      if (window.innerWidth < 768) {
         const hitId = phoneHitTest(x, y);
         if (hitId) {
           laptopScreenHover = null;
@@ -4495,7 +4495,7 @@
         renderer.domElement.style.cursor = 'default';
         return;
       }
-      if (window.innerWidth < 640) {
+      if (window.innerWidth < 768) {
         renderer.domElement.style.cursor = 'default';
         return;
       }
@@ -4577,7 +4577,7 @@
         const clickedObj = intersects[0].object;
         const sectionKey = clickedObj.userData.sectionKey;
         if (sectionKey === 'secret_miku') {
-          if (window.innerWidth < 640) {
+          if (window.innerWidth < 768) {
             openMobilePhone();
             phoneSelect('miku');
           } else {
@@ -4592,7 +4592,7 @@
               speaker: 'music',
               shelf: 'skills'
             };
-            if (window.innerWidth < 640 && mobileHubViews[sectionKey]) {
+            if (window.innerWidth < 768 && mobileHubViews[sectionKey]) {
               openMobilePhone();
               phoneSelect(mobileHubViews[sectionKey]);
             } else {
@@ -4723,7 +4723,7 @@
         modal.classList.add('translate-x-full');
         laptopScreenView = 'desktop';
         document.body.classList.remove('gallery-open');
-        if (window.innerWidth < 640) {
+        if (window.innerWidth < 768) {
           document.body.classList.add('phone-open');
           phoneReset();
           document.getElementById('mobile-phone-back').classList.add('is-visible');
@@ -4752,15 +4752,15 @@
         }
         gsap.to(camera.position, {
           x: 0,
-          y: window.innerWidth < 640 ? 1.92 : 1.28,
-          z: window.innerWidth < 640 ? 1.35 : 0.62,
+          y: window.innerWidth < 768 ? 1.92 : 1.28,
+          z: window.innerWidth < 768 ? 1.35 : 0.62,
           duration: 1.1,
           ease: "power3.inOut"
         });
         gsap.to(controls.target, {
           x: 0,
-          y: window.innerWidth < 640 ? 1.92 : 1.18,
-          z: window.innerWidth < 640 ? -0.42 : -0.15,
+          y: window.innerWidth < 768 ? 1.92 : 1.18,
+          z: window.innerWidth < 768 ? -0.42 : -0.15,
           duration: 1.1,
           ease: "power3.inOut"
         });
@@ -4792,7 +4792,7 @@
       galleryBar.classList.add('opacity-0', 'pointer-events-none', 'translate-y-4');
       document.body.classList.remove('gallery-open');
 
-      const isDesktop = window.innerWidth >= 640;
+      const isDesktop = window.innerWidth >= 768;
       const offsetX = isDesktop
         ? (sectionKey === 'about' ? 0.16 : 0.36)
         : 0;
@@ -4834,12 +4834,12 @@
       document.getElementById('mobile-phone-back').classList.remove('is-visible');
       document.getElementById('info-modal').classList.add('translate-x-full');
       laptopScreenView = 'desktop';
-      if (window.innerWidth < 640) {
+      if (window.innerWidth < 768) {
         phoneReset();
       } else {
         drawLaptopDesktop();
       }
-      if (window.innerWidth < 640 && mobilePhoneGroup) {
+      if (window.innerWidth < 768 && mobilePhoneGroup) {
         if (mobilePhoneScreen) mobilePhoneScreen.visible = false;
         gsap.to(mobilePhoneGroup.scale, {
           x: 0.86,
@@ -4867,7 +4867,7 @@
       setMobileDockActive('home');
 
       document.getElementById('instruction-hint').style.opacity = '1';
-      camera.fov = window.innerWidth < 640 ? 56 : 48;
+      camera.fov = window.innerWidth < 768 ? 56 : 48;
       camera.updateProjectionMatrix();
 
       if (posterArtMesh && posterArtMesh.material) {
@@ -4880,17 +4880,17 @@
       }
 
       gsap.to(camera.position, {
-        x: window.innerWidth < 640 ? 0 : defaultCamPos.x,
-        y: window.innerWidth < 640 ? 1.82 : defaultCamPos.y,
-        z: window.innerWidth < 640 ? 3.2 : defaultCamPos.z,
+        x: window.innerWidth < 768 ? 0 : defaultCamPos.x,
+        y: window.innerWidth < 768 ? 1.82 : defaultCamPos.y,
+        z: window.innerWidth < 768 ? 3.2 : defaultCamPos.z,
         duration: 1.1,
         ease: "power3.inOut"
       });
 
       gsap.to(controls.target, {
-        x: window.innerWidth < 640 ? 0 : defaultLookAt.x,
-        y: window.innerWidth < 640 ? 1.72 : defaultLookAt.y,
-        z: window.innerWidth < 640 ? -0.55 : defaultLookAt.z,
+        x: window.innerWidth < 768 ? 0 : defaultLookAt.x,
+        y: window.innerWidth < 768 ? 1.72 : defaultLookAt.y,
+        z: window.innerWidth < 768 ? -0.55 : defaultLookAt.z,
         duration: 1.1,
         ease: "power3.inOut"
       });
@@ -4912,7 +4912,7 @@
 
     // --- Responsive Window Resize Handler ---
     function onWindowResize() {
-      const nextSceneModeIsMobile = window.innerWidth < 640;
+      const nextSceneModeIsMobile = window.innerWidth < 768;
       if (sceneModeIsMobile !== nextSceneModeIsMobile) {
         window.location.reload();
         return;
@@ -4923,7 +4923,7 @@
       }
 
       camera.aspect = window.innerWidth / window.innerHeight;
-      camera.fov = window.innerWidth < 640 ? 56 : 48;
+      camera.fov = window.innerWidth < 768 ? 56 : 48;
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
       if (activeSection === 'laptop') {
