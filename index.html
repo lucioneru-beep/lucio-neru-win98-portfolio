@@ -486,10 +486,13 @@
       box-shadow: 0 0 8px rgba(245, 158, 11, 0.7);
       flex-shrink: 0;
     }
-    #visitor-counter img {
-      height: 22px;
-      border-radius: 4px;
-      display: block;
+    #visitor-counter .vc-number {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #fcd34d;
+      min-width: 1.25rem;
+      text-align: right;
     }
     #visitor-counter .vc-label {
       font-family: 'Space Grotesk', sans-serif;
@@ -5177,7 +5180,17 @@
   <!-- Visitor counter (bottom left) -->
   <div id="visitor-counter" aria-label="Visitor counter">
     <span class="vc-label">VISITORS</span>
-    <img src="https://hits.sh/lucio-neru-portfolio-site.vercel.app.svg?style=for-the-badge&label=&color=f59e0b&labelColor=1c1917" alt="visitor count" loading="lazy" onerror="this.style.display='none'">
+    <span id="visitor-count" class="vc-number">—</span>
   </div>
+  <script>
+    (function () {
+      var el = document.getElementById('visitor-count');
+      if (!el) return;
+      fetch('/api/counter', { cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (d) { if (d && typeof d.count === 'number') el.textContent = d.count.toLocaleString(); })
+        .catch(function () { el.textContent = '—'; });
+    })();
+  </script>
 </body>
 </html>
