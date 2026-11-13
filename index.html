@@ -486,10 +486,13 @@
       box-shadow: 0 0 8px rgba(245, 158, 11, 0.7);
       flex-shrink: 0;
     }
-    #visitor-counter img {
-      height: 22px;
-      border-radius: 4px;
-      display: block;
+    #visitor-counter .vc-number {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: #fcd34d;
+      min-width: 1.5rem;
+      text-align: right;
     }
     #visitor-counter:hover {
       opacity: 1;
@@ -5164,17 +5167,23 @@
       renderer.render(scene, camera);
     }
 
-    // Cache-bust the visitor counter badge so it re-fetches (and increments) on every load
-    window.addEventListener("DOMContentLoaded", function () {
-      var badge = document.getElementById("visitor-badge");
-      if (badge) badge.src = "https://hits.sh/lucio-neru-portfolio-site.vercel.app.svg?style=for-the-badge&label=visits&color=f59e0b&labelColor=1c1917&t=" + Date.now();
-    });
+    // Fetch visitor count from self-hosted counter (same-origin, not blocked by ad blockers)
+    (function () {
+      var el = document.getElementById("visitor-count");
+      if (!el) return;
+      fetch("/api/counter", { cache: "no-store" })
+        .then(function (r) { return r.json(); })
+        .then(function (d) { if (d && typeof d.count === "number") el.textContent = d.count.toLocaleString(); })
+        .catch(function () { el.textContent = "--"; });
+    })();
 
     window.onload = init;
   </script>
   <!-- Visitor counter (bottom left) -->
   <div id="visitor-counter" aria-label="Visitor counter">
-    <img id="visitor-badge" alt="visitor count">
+    <span class="vc-dot"></span>
+    <span class="vc-label">VISITORS</span>
+    <span id="visitor-count" class="vc-number">--</span>
   </div>
 </body>
 </html>
