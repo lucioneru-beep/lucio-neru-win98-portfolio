@@ -1262,7 +1262,7 @@
                 gsap.killTweensOf(controls.target);
               }
               controls.target.set(0, 1.92, -0.42);
-              camera.position.set(0, 1.92, 1.6);
+              camera.position.set(0, 1.92, 1.8);
               camera.lookAt(controls.target);
               controls.update();
             } else if (activeSection === 'laptop') {
@@ -4881,7 +4881,7 @@
         gsap.to(camera.position, {
           x: 0,
           y: window.innerWidth < 768 ? 1.92 : 1.28,
-          z: window.innerWidth < 768 ? 1.6 : 0.62,
+          z: window.innerWidth < 768 ? 1.8 : 0.62,
           duration: 1.1,
           ease: "power3.inOut"
         });
