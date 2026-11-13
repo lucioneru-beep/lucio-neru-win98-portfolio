@@ -3811,10 +3811,10 @@
       posterArtMesh.material.toneMapped = false;
       posterArtMesh.material.needsUpdate = true;
 
-      const baseFrameW = 0.92;
-      const baseFrameH = 1.28;
-      const baseArtW = 0.80;
-      const baseArtH = 1.16;
+      const baseFrameW = 1.06;
+      const baseFrameH = 1.47;
+      const baseArtW = 0.92;
+      const baseArtH = 1.33;
 
       const targetFrameScaleX = art.width / baseFrameW;
       const targetFrameScaleY = art.height / baseFrameH;
@@ -3999,7 +3999,7 @@
       // 3. INTERACTIVE 3D ART GALLERY FRAME (Mounted on Back Wall at z = -1.57)
       initGalleryArtworks();
 
-      const frameGeo = new THREE.BoxGeometry(0.92, 1.28, 0.05);
+      const frameGeo = new THREE.BoxGeometry(1.06, 1.47, 0.05);
       const frameMat = new THREE.MeshStandardMaterial({ color: 0x291a11, roughness: 0.5 });
       posterFrameMesh = new THREE.Mesh(frameGeo, frameMat);
       posterFrameMesh.position.set(0, 2.55, -1.57);
@@ -4008,7 +4008,7 @@
       interactiveObjects.push(posterFrameMesh);
       scene.add(posterFrameMesh);
 
-      const posterGeo = new THREE.PlaneGeometry(0.80, 1.16);
+      const posterGeo = new THREE.PlaneGeometry(0.92, 1.33);
       const posterMat = new THREE.MeshBasicMaterial({
         map: galleryArtworks[0].texture,
         fog: false,
