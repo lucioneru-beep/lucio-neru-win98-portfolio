@@ -660,6 +660,7 @@
     let mobilePhoneGroup = null;
     let mobilePhoneBody = null;
     let mobilePhoneScreen = null;
+    let mobilePhoneTexture = null;
     let hasPointerPosition = false;
     let sceneModeIsMobile = null;
     let laptopScreenView = 'desktop';
@@ -1931,12 +1932,17 @@
     // --- Helper: Procedural Laptop Screen Texture ---
     function createLaptopScreenTexture() {
       const canvas = document.createElement('canvas');
-      canvas.width = window.innerWidth < 640 ? 320 : 512;
-      canvas.height = window.innerWidth < 640 ? 560 : 320;
+      // The phone screen is supersampled (2x the 320x560 design space) so the
+      // in-3D UI stays crisp once it is mapped onto the device.
+      canvas.width = window.innerWidth < 640 ? 640 : 512;
+      canvas.height = window.innerWidth < 640 ? 1120 : 320;
       const ctx = canvas.getContext('2d');
       laptopScreenCanvas = canvas;
       laptopScreenContext = ctx;
       laptopScreenTexture = new THREE.CanvasTexture(canvas);
+      laptopScreenTexture.anisotropy = renderer && renderer.capabilities
+        ? renderer.capabilities.getMaxAnisotropy()
+        : 1;
       drawLaptopDesktop();
       return laptopScreenTexture;
     }
@@ -1955,9 +1961,9 @@
 
     const PHONE_UI = {
       bg: '#0c0a09',
-      card: '#1c1917',
-      cardSoft: '#151210',
-      border: '#2a2521',
+      card: '#221d19',
+      cardSoft: '#1a1613',
+      border: '#3b342d',
       amber: '#f59e0b',
       amberSoft: 'rgba(245,158,11,0.14)',
       amberLine: 'rgba(245,158,11,0.38)',
@@ -1966,9 +1972,9 @@
       sky: '#38bdf8',
       teal: '#2dd4bf',
       text: '#fafaf9',
-      body: '#d6d3d1',
-      muted: '#a8a29e',
-      dim: '#8d8783'
+      body: '#e7e5e4',
+      muted: '#b9b3ad',
+      dim: '#9c958f'
     };
 
     let phoneStack = [{ view: 'home', param: null }];
@@ -2033,7 +2039,7 @@
     }
 
     function phFont(ctx, size, weight) {
-      const px = Math.max(9.5, size * 1.05);
+      const px = Math.max(10, size * 1.08);
       ctx.font = (weight || 600) + ' ' + px + 'px "Space Grotesk", "Segoe UI", system-ui, sans-serif';
     }
 
@@ -2855,6 +2861,7 @@
 
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       laptopScreenTexture.needsUpdate = true;
+      if (mobilePhoneTexture) mobilePhoneTexture.needsUpdate = true;
     }
 
     const MOBILE_DOCK_MAP = {
@@ -4180,18 +4187,24 @@
       phoneBezel.position.z = 0.063;
       phoneGroup.add(phoneBezel);
 
+      const mobilePhoneTextureSource = laptopScreenTexture.clone();
+      mobilePhoneTextureSource.encoding = THREE.LinearEncoding;
+      mobilePhoneTextureSource.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      mobilePhoneTextureSource.minFilter = THREE.LinearMipmapLinearFilter;
+      mobilePhoneTextureSource.magFilter = THREE.LinearFilter;
+      mobilePhoneTextureSource.generateMipmaps = true;
+      mobilePhoneTextureSource.needsUpdate = true;
+      mobilePhoneTexture = mobilePhoneTextureSource;
+
       const phoneScreen = new THREE.Mesh(
         new THREE.PlaneGeometry(0.76, 1.37),
-        new THREE.MeshStandardMaterial({
-          map: laptopScreenTexture,
-          emissiveMap: laptopScreenTexture,
-          emissive: 0xffffff,
-          emissiveIntensity: 0.72,
-          roughness: 0.15
+        new THREE.MeshBasicMaterial({
+          map: mobilePhoneTextureSource,
+          toneMapped: false
         })
       );
       phoneScreen.position.z = 0.067;
-      phoneScreen.userData = { sectionKey: 'laptop', baseEmissiveIntensity: 0.72, groupRoot: phoneGroup };
+      phoneScreen.userData = { sectionKey: 'laptop', baseEmissiveIntensity: 0, groupRoot: phoneGroup };
       phoneGroup.add(phoneScreen);
       interactiveObjects.push(phoneBody);
       phoneScreen.visible = false;
@@ -4730,7 +4743,7 @@
             ease: "power3.out"
           });
           gsap.to(mobilePhoneGroup.position, {
-            y: 2.0,
+            y: 1.92,
             duration: 0.7,
             ease: "power3.out"
           });
