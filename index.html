@@ -4907,6 +4907,18 @@
         duration: 1.1,
         ease: "power3.inOut"
       });
+
+      if (window.innerWidth < 768 && mikuVisible) {
+        // Keep Miku framed on screen whenever the room view is restored.
+        if (window.gsap && window.gsap.killTweensOf) {
+          gsap.killTweensOf(camera.position);
+          gsap.killTweensOf(controls.target);
+        }
+        controls.target.set(0.72, 1.05, 0.25);
+        camera.position.set(0, 1.6, 2.05);
+        camera.lookAt(controls.target);
+        controls.update();
+      }
     }
 
     // --- Contact Form Submission Handler ---
