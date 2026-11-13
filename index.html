@@ -2,7 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0c0a09">
+  <meta name="color-scheme" content="dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
   <title>3D Interactive Portfolio Workspace</title>
   
   <!-- Tailwind CSS CDN -->
@@ -19,10 +24,17 @@
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 
   <style>
+    html {
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+    }
+
     body {
       margin: 0;
       padding: 0;
       overflow: hidden;
+      overscroll-behavior: none;
+      -webkit-tap-highlight-color: transparent;
       font-family: 'Space Grotesk', sans-serif;
       background-color: #0c0a09;
       color: #e2e8f0;
@@ -51,10 +63,21 @@
     #canvas-container {
       width: 100vw;
       height: 100vh;
+      height: 100dvh;
       position: absolute;
       top: 0;
       left: 0;
       z-index: 1;
+    }
+
+    /* Bottom navigation dock — mobile only */
+    #mobile-dock {
+      display: none;
+    }
+
+    /* Floating quick-access chips — mobile only */
+    #mobile-quick-bar {
+      display: none;
     }
 
     #mobile-phone-back {
@@ -77,22 +100,34 @@
       background: rgba(255, 255, 255, 0.4);
     }
 
+    /* ==========================================================
+       MOBILE LAYOUT  (phones — up to 639px)
+       ========================================================== */
     @media (max-width: 639px) {
+      :root {
+        --dock-h: 4.25rem;
+        --safe-b: env(safe-area-inset-bottom, 0px);
+        --safe-t: env(safe-area-inset-top, 0px);
+      }
+
       #canvas-container,
       #canvas-container canvas {
         touch-action: none;
       }
 
+      /* ---------- Header ---------- */
       header {
-        padding: 0.75rem !important;
+        padding: calc(0.6rem + var(--safe-t)) 0.75rem 0.6rem !important;
       }
 
       #brand-logo {
         padding: 0.5rem 0.7rem;
+        border-radius: 0.85rem;
       }
 
       #reset-cam-btn {
-        padding: 0.5rem 0.7rem;
+        min-height: 2.5rem;
+        padding: 0.5rem 0.8rem;
         font-size: 0;
       }
 
@@ -109,6 +144,8 @@
         display: none;
         pointer-events: auto !important;
         z-index: 50 !important;
+        min-height: 2.75rem;
+        bottom: calc(0.6rem + var(--safe-b) + var(--dock-h) + 0.5rem) !important;
       }
 
       #mobile-phone-back.is-visible {
@@ -122,16 +159,161 @@
         line-height: 1.35;
       }
 
-      #mobile-phone-hint {
+      /* ---------- Floating quick-access chips ---------- */
+      #mobile-quick-bar {
         display: flex;
+        position: fixed;
+        left: 0.7rem;
+        bottom: calc(0.6rem + var(--safe-b) + var(--dock-h) + 0.45rem);
+        z-index: 25;
+        align-items: center;
+        gap: 0.1rem;
+        padding: 0.18rem;
+        border-radius: 999px;
+        border: 1px solid rgba(120, 113, 108, 0.3);
+        background: rgba(18, 16, 15, 0.86);
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+        backdrop-filter: blur(14px) saturate(1.2);
+        -webkit-backdrop-filter: blur(14px) saturate(1.2);
+        transition: opacity 0.28s ease, transform 0.28s ease;
       }
 
+      #mobile-quick-bar .quick-chip {
+        display: flex;
+        align-items: center;
+        gap: 0.32rem;
+        min-height: 2rem;
+        padding: 0 0.6rem;
+        border: 0;
+        border-radius: 999px;
+        background: transparent;
+        color: #e7e5e4;
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: 0.6875rem;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+        line-height: 1;
+        transition: background 0.2s ease, color 0.2s ease;
+      }
+
+      #mobile-quick-bar .quick-chip svg {
+        width: 0.95rem;
+        height: 0.95rem;
+        color: #fcd34d;
+        flex-shrink: 0;
+      }
+
+      #mobile-quick-bar .quick-chip:active {
+        background: rgba(245, 158, 11, 0.18);
+        color: #fde68a;
+      }
+
+      #mobile-quick-bar .quick-sep {
+        width: 1px;
+        align-self: stretch;
+        margin: 0.3rem 0;
+        background: rgba(120, 113, 108, 0.3);
+      }
+
+      body.gallery-open #mobile-quick-bar,
+      body.phone-open #mobile-quick-bar {
+        opacity: 0;
+        transform: translateY(0.5rem);
+        pointer-events: none;
+      }
+
+      body.phone-open #mobile-dock {
+        opacity: 0;
+        transform: translateY(130%);
+        pointer-events: none;
+      }
+
+      body.phone-open #mobile-phone-back {
+        bottom: calc(0.6rem + var(--safe-b)) !important;
+      }
+      #miku-toast {
+        top: calc(4.5rem + var(--safe-t)) !important;
+      }
+
+      /* ---------- Bottom navigation dock ---------- */
+      #mobile-dock {
+        display: flex;
+        position: fixed;
+        left: 0.7rem;
+        right: 0.7rem;
+        bottom: calc(0.6rem + var(--safe-b));
+        z-index: 35;
+        align-items: stretch;
+        gap: 0.2rem;
+        padding: 0.4rem;
+        border-radius: 1.15rem;
+        border: 1px solid rgba(120, 113, 108, 0.35);
+        background: linear-gradient(180deg, rgba(30, 27, 25, 0.94), rgba(12, 10, 9, 0.97));
+        box-shadow: 0 18px 44px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+        backdrop-filter: blur(18px) saturate(1.25);
+        -webkit-backdrop-filter: blur(18px) saturate(1.25);
+        pointer-events: auto;
+        transition: opacity 0.28s ease, transform 0.28s ease;
+      }
+
+      #mobile-dock .dock-btn {
+        flex: 1 1 0;
+        min-width: 0;
+        min-height: 3.05rem;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.18rem;
+        padding: 0.3rem 0.1rem;
+        border: 0;
+        border-radius: 0.85rem;
+        background: transparent;
+        color: #a8a29e;
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: 0.625rem;
+        font-weight: 600;
+        letter-spacing: 0.015em;
+        line-height: 1;
+        transition: color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+      }
+
+      #mobile-dock .dock-btn svg {
+        width: 1.2rem;
+        height: 1.2rem;
+      }
+
+      #mobile-dock .dock-btn:active {
+        background: rgba(245, 158, 11, 0.16);
+        color: #fde68a;
+      }
+
+      #mobile-dock .dock-btn[aria-current="page"] {
+        color: #fcd34d;
+        background: rgba(245, 158, 11, 0.13);
+        box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.3);
+      }
+
+      body.gallery-open #mobile-dock {
+        opacity: 0;
+        transform: translateY(130%);
+        pointer-events: none;
+      }
+
+      /* ---------- 3D gallery bar ---------- */
       #gallery-controls {
-        bottom: 0.75rem;
+        bottom: calc(0.6rem + var(--safe-b));
         width: calc(100% - 1.5rem);
         justify-content: space-between;
-        gap: 0.5rem;
-        padding: 0.65rem;
+        gap: 0.4rem;
+        padding: 0.6rem;
+        border-radius: 1.15rem;
+      }
+
+      #gallery-controls button {
+        min-width: 2.75rem;
+        min-height: 2.75rem;
+        border-radius: 0.85rem;
       }
 
       #gallery-controls > div:nth-of-type(1) {
@@ -139,16 +321,29 @@
         flex: 1;
       }
 
+      #gallery-art-title {
+        font-size: 0.9375rem;
+      }
+
       #gallery-art-desc {
         max-width: 100%;
       }
 
+      /* ---------- Info drawer ---------- */
       #info-modal {
         border-left: 0;
+        height: auto;
+        bottom: calc(0.6rem + var(--safe-b) + var(--dock-h));
+        padding-top: var(--safe-t);
+        border-radius: 1.25rem 1.25rem 0 0;
+      }
+
+      body.gallery-open #info-modal {
+        bottom: 0;
       }
 
       #info-modal > div:first-child {
-        padding: 1rem;
+        padding: 0.9rem 1rem;
       }
 
       #info-modal #modal-body {
@@ -157,7 +352,8 @@
       }
 
       #info-modal > div:last-child {
-        padding: 0.75rem 1rem;
+        padding: 0.7rem 1rem;
+        padding-bottom: calc(0.7rem + 0.15rem);
       }
 
       #info-modal > div:last-child > span {
@@ -166,29 +362,83 @@
 
       #info-modal > div:last-child > button {
         margin-left: auto;
+        min-height: 2.5rem;
       }
 
+      #close-modal-btn {
+        width: 2.75rem;
+        height: 2.75rem;
+        flex-shrink: 0;
+      }
+
+      /* ---------- Music player ---------- */
       #music-player {
         width: 100%;
       }
 
       #music-player > div {
-        padding: 1rem;
+        padding: 0.9rem;
+      }
+
+      #music-player .relative.min-h-full {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1.1rem;
+        min-height: 100%;
+        padding-top: calc(0.75rem + var(--safe-t));
+        padding-bottom: calc(0.75rem + var(--safe-b));
+      }
+
+      #music-player .relative.min-h-full > .absolute.left-1\/2 {
+        position: static;
+        left: auto;
+        top: auto;
+        transform: none;
+        width: 100%;
+        padding: 0;
+        display: flex;
+        justify-content: center;
+      }
+
+      #music-player .relative.min-h-full > .absolute.left-1\/2.top-\[25rem\] {
+        display: block;
+        padding: 0.75rem 0.5rem 0;
+      }
+
+      #music-player .relative.min-h-full > .absolute.left-1\/2.top-\[31rem\] {
+        display: block;
+        padding: 1rem 1.15rem;
+      }
+
+      #music-player .relative.min-h-full > .absolute.right-0 {
+        top: 0;
+        right: 0;
       }
 
       #music-record {
-        height: min(16rem, 72vw);
-        width: min(16rem, 72vw);
+        height: min(15rem, 68vw);
+        width: min(15rem, 68vw);
         border-width: 12px;
       }
 
-      #music-player .absolute.left-1\/2.top-\[25rem\] {
-        top: 19rem;
+      #close-music-player {
+        width: 2.75rem;
+        height: 2.75rem;
       }
 
-      #music-player .absolute.left-1\/2.top-\[31rem\] {
-        top: 25rem;
-        padding: 0.9rem;
+      #music-play-toggle {
+        width: 3.25rem;
+        height: 3.25rem;
+      }
+
+      #music-progress {
+        height: 1.75rem;
+      }
+
+      #music-volume {
+        height: 1.75rem;
       }
     }
   </style>
@@ -202,8 +452,8 @@
       <span class="font-bold text-sm tracking-tight text-white">Lucio Neru</span>
     </div>
 
-    <button id="mobile-phone-back" type="button" onclick="resetCameraView()" class="fixed bottom-4 left-1/2 z-40 -translate-x-1/2 rounded-xl border border-amber-400/40 bg-stone-900/95 px-4 py-2.5 text-xs font-bold text-amber-200 shadow-xl">
-      ← Back to room
+    <button id="mobile-phone-back" type="button" onclick="phoneGoBack()" class="fixed bottom-4 left-1/2 z-40 -translate-x-1/2 rounded-xl border border-amber-400/40 bg-stone-900/95 px-4 py-2.5 text-xs font-bold text-amber-200 shadow-xl">
+      ← Back
     </button>
 
     <div class="pointer-events-auto flex items-center gap-2">
@@ -216,6 +466,30 @@
       </button>
     </div>
   </header>
+
+  <!-- Mobile Bottom Navigation Dock (visible below 640px only) -->
+  <nav id="mobile-dock" aria-label="Portfolio navigation">
+    <button type="button" class="dock-btn" data-dock="studio" onclick="openMobileDock('studio')" aria-label="Studio view">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 10.2 12 3l9 7.2M5.5 9v10.5h13V9"/></svg>
+      <span>Studio</span>
+    </button>
+    <button type="button" class="dock-btn" data-dock="projects" onclick="openMobileDock('projects')" aria-label="Projects">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8" stroke-width="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8" stroke-width="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8" stroke-width="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8" stroke-width="1.8"/></svg>
+      <span>Projects</span>
+    </button>
+    <button type="button" class="dock-btn" data-dock="gallery" onclick="openMobileDock('gallery')" aria-label="Art gallery">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" stroke-width="1.8"/><circle cx="8.6" cy="9.6" r="1.5" stroke-width="1.8"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="m4.5 17 4.6-4.4a1.7 1.7 0 0 1 2.3 0l2.4 2.3m0 0 2-1.9a1.7 1.7 0 0 1 2.3 0l1.4 1.3m-5.7.6 5.7 3.1"/></svg>
+      <span>Gallery</span>
+    </button>
+    <button type="button" class="dock-btn" data-dock="skills" onclick="openMobileDock('skills')" aria-label="Skills">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13.2 3 5.5 13.2h5L9.9 21l7.7-10.2h-5L13.2 3Z"/></svg>
+      <span>Skills</span>
+    </button>
+    <button type="button" class="dock-btn" data-dock="more" onclick="openMobileDock('more')" aria-label="More sections">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg>
+      <span>More</span>
+    </button>
+  </nav>
 
   <!-- Interactive 3D Art Gallery Overlay Controls -->
   <div id="gallery-controls" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-30 flex items-center gap-3 sm:gap-4 bg-stone-900/95 backdrop-blur-xl px-4 sm:px-5 py-3 rounded-2xl border border-stone-700/80 shadow-2xl opacity-0 pointer-events-none translate-y-4 transition-all duration-300">
@@ -253,9 +527,17 @@
     </div>
   </div>
 
-  <div id="mobile-phone-hint" class="fixed bottom-32 left-1/2 -translate-x-1/2 z-30 hidden pointer-events-none items-center gap-2 rounded-full border border-amber-300/50 bg-stone-900/90 px-3 py-2 text-[11px] font-semibold text-amber-100 shadow-xl transition-opacity duration-300">
-    <span class="h-2 w-2 animate-pulse rounded-full bg-amber-300"></span>
-    <span>Tap the phone to open</span>
+  <!-- Floating quick-access chips for the 3D phone and painting (mobile only) -->
+  <div id="mobile-quick-bar" aria-label="Quick access">
+    <button type="button" class="quick-chip" onclick="openMobilePhone()" aria-label="Open the portfolio phone">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.4" stroke-width="1.8"/><path stroke-linecap="round" stroke-width="1.8" d="M13.6 5.4h-3.2"/></svg>
+      <span>Phone</span>
+    </button>
+    <span class="quick-sep" aria-hidden="true"></span>
+    <button type="button" class="quick-chip" onclick="focusOnObject('poster')" aria-label="Open the painting">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" stroke-width="1.8"/><circle cx="8.6" cy="9.6" r="1.5" stroke-width="1.8"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="m4.5 17 4.6-4.4a1.7 1.7 0 0 1 2.3 0l2.4 2.3m0 0 2-1.9a1.7 1.7 0 0 1 2.3 0l1.4 1.3"/></svg>
+      <span>Painting</span>
+    </button>
   </div>
 
   <!-- Secret Easter Egg Toast -->
@@ -317,7 +599,7 @@
         <div id="music-record" class="relative flex h-[22rem] w-[22rem] max-w-[78vw] max-h-[78vw] items-center justify-center rounded-full border-[18px] border-stone-800/95 bg-[radial-gradient(circle_at_center,#292524_0_3px,#111827_4px_12px,#09090b_13px_100%)] shadow-[0_24px_70px_rgba(0,0,0,0.72)]">
           <div class="absolute inset-3 rounded-full border border-stone-700/80"></div>
           <div class="absolute inset-10 rounded-full border border-stone-800"></div>
-          <img src="portfolio-assets/donut-hole-cover.png" alt="Donut Hole cover art" class="relative h-36 w-36 max-w-[32vw] max-h-[32vw] rounded-full border-4 border-amber-300/80 object-cover shadow-2xl">
+          <img src="portfolio-assets/donut-hole-cover.jpg" alt="Donut Hole cover art" class="relative h-36 w-36 max-w-[32vw] max-h-[32vw] rounded-full border-4 border-amber-300/80 object-cover shadow-2xl">
           <span class="absolute h-4 w-4 rounded-full bg-stone-950 ring-4 ring-amber-200/80"></span>
         </div>
       </div>
@@ -938,6 +1220,7 @@
       document.getElementById('brand-logo').addEventListener('click', resetCameraView);
       document.getElementById('close-modal-btn').addEventListener('click', resetCameraView);
       setupMusicPlayer();
+      setMobileDockActive('home');
 
       // Auto-reset camera 0.5s after orbiting if no modal/gallery is active
       controls.addEventListener('start', () => {
@@ -1658,68 +1941,969 @@
       return laptopScreenTexture;
     }
 
-    function drawMobilePhoneHome() {
-      if (!laptopScreenContext || !laptopScreenTexture) return;
-      const ctx = laptopScreenContext;
-      const width = laptopScreenCanvas.width;
-      const height = laptopScreenCanvas.height;
-      ctx.fillStyle = '#24233a';
-      ctx.fillRect(0, 0, width, height);
-      ctx.fillStyle = '#171625';
-      ctx.fillRect(0, 0, width, 42);
-      ctx.fillStyle = '#10b981';
-      ctx.beginPath();
-      ctx.arc(18, 21, 5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#f5f5f4';
-      ctx.font = 'bold 14px sans-serif';
-      ctx.fillText('LU CIO OS', 32, 26);
-      ctx.fillStyle = '#c4b5fd';
-      ctx.font = 'bold 16px sans-serif';
-      ctx.fillText('Portfolio Hub', 24, 76);
-      ctx.fillStyle = '#a8a29e';
-      ctx.font = '11px sans-serif';
-      ctx.fillText('Tap an app to explore', 24, 96);
+    /* ============================================================
+       LUCIO OS — the in-3D phone interface
+       A canvas-rendered, fully navigable portfolio that lives on the
+       phone screen itself. Same palette and structure as the desktop
+       workspace, so the phone reads as part of the room instead of
+       spawning an HTML popup.
+       ============================================================ */
+    const PHONE_W = 320;
+    const PHONE_H = 560;
+    const PHONE_DOCK_H = 62;
+    const PHONE_PAD = 16;
 
-      const apps = [
-        { label: 'Projects', icon: '▦', x: 24, y: 120, color: '#f59e0b' },
-        { label: 'About Me', icon: '◎', x: 168, y: 120, color: '#f59e0b' },
-        { label: 'Skills', icon: '◇', x: 24, y: 238, color: '#38bdf8' },
-        { label: 'Miku', icon: '01', x: 168, y: 238, color: '#2dd4bf' },
-        { label: 'Music', icon: '♫', x: 24, y: 356, color: '#fbbf24' }
-      ];
-      apps.forEach((app) => {
-        const isHovered = laptopScreenHover === `mobile:${app.label}`;
-        ctx.fillStyle = isHovered ? 'rgba(251,191,36,0.32)' : 'rgba(255,255,255,0.1)';
-        ctx.strokeStyle = isHovered ? '#fef3c7' : app.color;
-        ctx.lineWidth = isHovered ? 3 : 1;
-        ctx.fillRect(app.x, app.y, 128, 88);
-        ctx.strokeRect(app.x, app.y, 128, 88);
-        ctx.fillStyle = app.color;
-        ctx.font = 'bold 27px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(app.icon, app.x + 64, app.y + 42);
-        ctx.fillStyle = '#f5f5f4';
-        ctx.font = 'bold 12px sans-serif';
-        ctx.fillText(app.label, app.x + 64, app.y + 69);
-      });
+    const PHONE_UI = {
+      bg: '#0c0a09',
+      card: '#1c1917',
+      cardSoft: '#151210',
+      border: '#2a2521',
+      amber: '#f59e0b',
+      amberSoft: 'rgba(245,158,11,0.14)',
+      amberLine: 'rgba(245,158,11,0.38)',
+      amberText: '#fcd34d',
+      rose: '#e879f9',
+      sky: '#38bdf8',
+      teal: '#2dd4bf',
+      text: '#fafaf9',
+      body: '#d6d3d1',
+      muted: '#a8a29e',
+      dim: '#8d8783'
+    };
+
+    let phoneStack = [{ view: 'home', param: null }];
+    let phoneHitRegions = [];
+    let phoneHoverId = null;
+    let phoneImageCache = Object.create(null);
+    let phoneMusicPlaying = false;
+    let phoneMusicTimer = null;
+
+    function phActive() {
+      return phoneStack[phoneStack.length - 1] || { view: 'home', param: null };
+    }
+
+    function phTopView() {
+      const view = phActive().view;
+      if (view === 'project') return 'projects';
+      if (view === 'art') return 'gallery';
+      if (view === 'about' || view === 'music' || view === 'miku') return 'more';
+      return view;
+    }
+
+    function phHover(id) {
+      return phoneHoverId === id;
+    }
+
+    function phRoundRect(ctx, x, y, w, h, r) {
+      const rr = Math.max(0, Math.min(r, w / 2, h / 2));
+      ctx.beginPath();
+      ctx.moveTo(x + rr, y);
+      ctx.lineTo(x + w - rr, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+      ctx.lineTo(x + w, y + h - rr);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+      ctx.lineTo(x + rr, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+      ctx.lineTo(x, y + rr);
+      ctx.quadraticCurveTo(x, y, x + rr, y);
+      ctx.closePath();
+    }
+
+    function phPanel(ctx, x, y, w, h, opts) {
+      const o = opts || {};
+      const radius = o.radius === undefined ? 14 : o.radius;
+      phRoundRect(ctx, x, y, w, h, radius);
+      if (o.fill !== null) {
+        ctx.fillStyle = o.fill || PHONE_UI.card;
+        ctx.fill();
+      }
+      if (o.stroke !== null) {
+        ctx.strokeStyle = o.stroke || PHONE_UI.border;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+      if (o.focused) {
+        phRoundRect(ctx, x, y, w, h, radius);
+        ctx.strokeStyle = PHONE_UI.amber;
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(245,158,11,0.06)';
+        ctx.fill();
+      }
+    }
+
+    function phFont(ctx, size, weight) {
+      const px = Math.max(9.5, size * 1.05);
+      ctx.font = (weight || 600) + ' ' + px + 'px "Space Grotesk", "Segoe UI", system-ui, sans-serif';
+    }
+
+    function phText(ctx, text, x, y, size, color, weight, align) {
+      phFont(ctx, size, weight);
+      ctx.textAlign = align || 'left';
+      ctx.fillStyle = color || PHONE_UI.text;
+      ctx.fillText(String(text), x, y);
       ctx.textAlign = 'left';
-      ctx.fillStyle = '#171625';
-      ctx.fillRect(0, height - 42, width, 42);
-      ctx.fillStyle = '#a8a29e';
-      ctx.font = '11px sans-serif';
-      ctx.fillText('Lucio Neru • Mobile workspace', 24, height - 17);
+    }
+
+    function phWrap(ctx, text, x, y, maxW, lineH, size, color, weight, maxLines) {
+      phFont(ctx, size, weight);
+      ctx.textAlign = 'left';
+      ctx.fillStyle = color || PHONE_UI.body;
+      const words = String(text).split(/\s+/);
+      const lines = [];
+      let line = '';
+      for (let i = 0; i < words.length; i++) {
+        const test = line ? line + ' ' + words[i] : words[i];
+        if (ctx.measureText(test).width > maxW && line) {
+          lines.push(line);
+          line = words[i];
+          if (maxLines && lines.length >= maxLines) { line = ''; break; }
+        } else {
+          line = test;
+        }
+      }
+      if (line && (!maxLines || lines.length < maxLines)) lines.push(line);
+      lines.forEach((l, i) => ctx.fillText(l, x, y + i * lineH));
+      return y + lines.length * lineH;
+    }
+
+    function phAddHit(id, x, y, w, h) {
+      phoneHitRegions.push({ id: id, x: x, y: y, w: w, h: h });
+    }
+
+    function phIcon(ctx, name, cx, cy, size, color) {
+      const s = size / 24;
+      ctx.save();
+      ctx.translate(cx - size / 2, cy - size / 2);
+      ctx.scale(s, s);
+      ctx.strokeStyle = color || PHONE_UI.text;
+      ctx.fillStyle = color || PHONE_UI.text;
+      ctx.lineWidth = 1.9;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      switch (name) {
+        case 'home':
+          ctx.moveTo(3, 10.2); ctx.lineTo(12, 3); ctx.lineTo(21, 10.2);
+          ctx.moveTo(5.5, 9.2); ctx.lineTo(5.5, 19.5); ctx.lineTo(18.5, 19.5); ctx.lineTo(18.5, 9.2);
+          ctx.stroke();
+          break;
+        case 'grid':
+          ctx.rect(3.5, 3.5, 7, 7); ctx.rect(13.5, 3.5, 7, 7);
+          ctx.rect(3.5, 13.5, 7, 7); ctx.rect(13.5, 13.5, 7, 7);
+          ctx.stroke();
+          break;
+        case 'image':
+          ctx.rect(3.5, 4.5, 17, 15);
+          ctx.moveTo(10.1, 9.6); ctx.arc(8.6, 9.6, 1.5, 0, Math.PI * 2);
+          ctx.moveTo(4.5, 17); ctx.lineTo(9.1, 12.6); ctx.lineTo(11.4, 14.9);
+          ctx.lineTo(13.4, 13); ctx.lineTo(19.5, 18);
+          ctx.stroke();
+          break;
+        case 'bolt':
+          ctx.moveTo(13.2, 3); ctx.lineTo(5.5, 13.2); ctx.lineTo(10.5, 13.2);
+          ctx.lineTo(9.9, 21); ctx.lineTo(17.6, 10.8); ctx.lineTo(12.6, 10.8);
+          ctx.closePath();
+          ctx.stroke();
+          break;
+        case 'dots':
+          ctx.moveTo(7.1, 12); ctx.arc(5.5, 12, 1.6, 0, Math.PI * 2);
+          ctx.moveTo(13.6, 12); ctx.arc(12, 12, 1.6, 0, Math.PI * 2);
+          ctx.moveTo(20.1, 12); ctx.arc(18.5, 12, 1.6, 0, Math.PI * 2);
+          ctx.fill();
+          break;
+        case 'back':
+          ctx.moveTo(15, 4.5); ctx.lineTo(7.2, 12); ctx.lineTo(15, 19.5);
+          ctx.stroke();
+          break;
+        case 'chevron':
+          ctx.moveTo(9.5, 4.5); ctx.lineTo(17, 12); ctx.lineTo(9.5, 19.5);
+          ctx.stroke();
+          break;
+        case 'play':
+          ctx.moveTo(8.4, 4.8); ctx.lineTo(19.6, 12); ctx.lineTo(8.4, 19.2);
+          ctx.closePath();
+          ctx.fill();
+          break;
+        case 'pause':
+          ctx.rect(7, 4.8, 3.6, 14.4); ctx.rect(13.4, 4.8, 3.6, 14.4);
+          ctx.fill();
+          break;
+        case 'user':
+          ctx.moveTo(15.6, 8); ctx.arc(12, 8, 3.6, 0, Math.PI * 2);
+          ctx.moveTo(19.2, 20.5);
+          ctx.bezierCurveTo(18.4, 15.8, 15.4, 14, 12, 14);
+          ctx.bezierCurveTo(8.6, 14, 5.6, 15.8, 4.8, 20.5);
+          ctx.stroke();
+          break;
+        case 'speaker':
+          ctx.moveTo(4, 9); ctx.lineTo(8, 9); ctx.lineTo(13, 4.5);
+          ctx.lineTo(13, 19.5); ctx.lineTo(8, 15); ctx.lineTo(4, 15);
+          ctx.closePath();
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(16.5, 12, 4, -0.75, 0.75);
+          ctx.stroke();
+          break;
+        case 'sparkle':
+          ctx.moveTo(12, 3); ctx.lineTo(13.7, 9.3); ctx.lineTo(20, 11);
+          ctx.lineTo(13.7, 12.7); ctx.lineTo(12, 19); ctx.lineTo(10.3, 12.7);
+          ctx.lineTo(4, 11); ctx.lineTo(10.3, 9.3);
+          ctx.closePath();
+          ctx.fill();
+          break;
+        default:
+          break;
+      }
+      ctx.restore();
+    }
+
+    /* ---------- imagery ---------- */
+    function phGetImage(src) {
+      if (!src) return null;
+      let entry = phoneImageCache[src];
+      if (entry === undefined) {
+        const img = new Image();
+        entry = { img: img, ready: false, failed: false };
+        phoneImageCache[src] = entry;
+        img.onload = () => { entry.ready = true; phoneDraw(); };
+        img.onerror = () => { entry.failed = true; };
+        img.src = src;
+      }
+      return entry.ready ? entry.img : null;
+    }
+
+    function phDrawImageCover(ctx, img, x, y, w, h) {
+      const ir = img.width / img.height;
+      const br = w / h;
+      let dw = w, dh = h, dx = x, dy = y;
+      if (ir > br) { dw = h * ir; dx = x - (dw - w) / 2; }
+      else { dh = w / ir; dy = y - (dh - h) / 2; }
+      ctx.drawImage(img, dx, dy, dw, dh);
+    }
+
+    function phDrawImageContain(ctx, img, x, y, w, h) {
+      const ir = img.width / img.height;
+      const br = w / h;
+      let dw = w, dh = h, dx = x, dy = y;
+      if (ir > br) { dh = w / ir; dy = y + (h - dh) / 2; }
+      else { dw = h * ir; dx = x + (w - dw) / 2; }
+      ctx.drawImage(img, dx, dy, dw, dh);
+    }
+
+    /* ---------- navigation ---------- */
+    function phoneReset() {
+      phoneStack = [{ view: 'home', param: null }];
+      phoneHoverId = null;
+      phoneMusicPlaying = musicAudio ? !musicAudio.paused : false;
+      if (!phoneMusicPlaying) stopPhoneMusicTimer();
+      phoneDraw();
+      updatePhoneBackLabel();
+    }
+
+    function phoneSelect(view) {
+      if (view === 'home') {
+        phoneStack = [{ view: 'home', param: null }];
+      } else {
+        phoneStack = [{ view: 'home', param: null }, { view: view, param: null }];
+      }
+      phoneHoverId = null;
+      phoneDraw();
+      updatePhoneBackLabel();
+    }
+
+    function phonePush(view, param) {
+      phoneStack.push({ view: view, param: param === undefined ? null : param });
+      phoneHoverId = null;
+      phoneDraw();
+      updatePhoneBackLabel();
+    }
+
+    function phoneGoBack() {
+      if (phoneStack.length > 1) {
+        phoneStack.pop();
+      } else if (phActive().view !== 'home') {
+        phoneStack = [{ view: 'home', param: null }];
+      } else {
+        resetCameraView();
+        return;
+      }
+      phoneHoverId = null;
+      phoneDraw();
+      updatePhoneBackLabel();
+    }
+
+    function updatePhoneBackLabel() {
+      const btn = document.getElementById('mobile-phone-back');
+      if (!btn) return;
+      const atHome = phoneStack.length === 1 && phActive().view === 'home';
+      btn.textContent = atHome ? 'Put phone down' : '← Back';
+    }
+
+    function openMobilePhone() {
+      focusOnObject('laptop');
+      phoneReset();
+    }
+
+    function phoneHitTest(canvasX, canvasY) {
+      if (!laptopScreenCanvas || window.innerWidth >= 640) return null;
+      const x = canvasX / (laptopScreenCanvas.width / PHONE_W);
+      const y = canvasY / (laptopScreenCanvas.height / PHONE_H);
+      for (let i = phoneHitRegions.length - 1; i >= 0; i--) {
+        const r = phoneHitRegions[i];
+        if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) return r.id;
+      }
+      return null;
+    }
+
+    function handlePhoneHit(id) {
+      if (!id) return;
+      const parts = id.split(':');
+      if (parts[0] === 'nav') {
+        phoneSelect(parts[1]);
+      } else if (id === 'back') {
+        phoneGoBack();
+      } else if (parts[0] === 'open') {
+        if (parts[1] === 'project') phonePush('project', parts[2]);
+        else if (parts[1] === 'art') phonePush('art', Number(parts[2]));
+        else phonePush(parts[1]);
+      } else if (parts[0] === 'live') {
+        const app = projectApps[parts[1]];
+        if (app) window.open(app.url, '_blank', 'noopener,noreferrer');
+      } else if (id === 'music:toggle') {
+        phoneToggleMusic();
+      } else if (parts[0] === 'art' && parts[1] === 'prev') {
+        const i = Number(phActive().param) || 0;
+        phoneStack[phoneStack.length - 1] = { view: 'art', param: (i - 1 + galleryArtworks.length) % galleryArtworks.length };
+        phoneDraw();
+      } else if (parts[0] === 'art' && parts[1] === 'next') {
+        const i = Number(phActive().param) || 0;
+        phoneStack[phoneStack.length - 1] = { view: 'art', param: (i + 1) % galleryArtworks.length };
+        phoneDraw();
+      } else if (id === 'art:room') {
+        const i = Number(phActive().param) || 0;
+        phoneReset();
+        currentGalleryIndex = i;
+        resetCameraView();
+        focusOnObject('poster');
+      } else if (id === 'miku:summon') {
+        phoneReset();
+        resetCameraView();
+        triggerSecretMiku();
+      }
+    }
+
+    /* ---------- audio ---------- */
+    function phoneMusicCurrent() {
+      return musicAudio ? (musicAudio.currentTime || 0) : 0;
+    }
+
+    function phoneMusicDuration() {
+      return musicAudio && Number.isFinite(musicAudio.duration) ? musicAudio.duration : 0;
+    }
+
+    function phoneFormatTime(seconds) {
+      const v = Math.max(0, Math.floor(Number(seconds) || 0));
+      return Math.floor(v / 60) + ':' + String(v % 60).padStart(2, '0');
+    }
+
+    function startPhoneMusicTimer() {
+      stopPhoneMusicTimer();
+      phoneMusicTimer = setInterval(() => {
+        if (phActive().view === 'music') phoneDraw();
+      }, 500);
+    }
+
+    function stopPhoneMusicTimer() {
+      if (phoneMusicTimer) {
+        clearInterval(phoneMusicTimer);
+        phoneMusicTimer = null;
+      }
+    }
+
+    function setPhoneMusicTimer(isPlaying) {
+      phoneMusicPlaying = isPlaying;
+      if (isPlaying) startPhoneMusicTimer();
+      else stopPhoneMusicTimer();
+    }
+
+    function phoneToggleMusic() {
+      if (!musicAudio) return;
+      if (musicAudio.paused) {
+        if (musicAudio.currentTime === 0) musicAudio.currentTime = musicStartSeconds;
+        const started = musicAudio.play();
+        if (started && started.then) {
+          started.then(() => { setPhoneMusicTimer(true); phoneDraw(); }).catch(() => {});
+        } else {
+          setPhoneMusicTimer(true);
+        }
+      } else {
+        musicAudio.pause();
+        setPhoneMusicTimer(false);
+      }
+      phoneDraw();
+    }
+
+    /* ---------- chrome ---------- */
+    function phDrawStatusBar(ctx) {
+      phText(ctx, 'LUCIO OS', PHONE_PAD, 19, 9, PHONE_UI.dim, 700);
+      ctx.fillStyle = PHONE_UI.amber;
+      ctx.beginPath();
+      ctx.arc(304, 15.5, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(245,158,11,0.35)';
+      ctx.beginPath();
+      ctx.arc(295, 15.5, 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function phDrawDock(ctx) {
+      const top = PHONE_H - PHONE_DOCK_H;
+      ctx.fillStyle = 'rgba(41,37,36,0.85)';
+      ctx.fillRect(0, top, PHONE_W, 1);
+      ctx.fillStyle = '#0a0908';
+      ctx.fillRect(0, top + 1, PHONE_W, PHONE_DOCK_H - 1);
+
+      const items = [
+        ['home', 'Home', 'home'],
+        ['projects', 'Projects', 'grid'],
+        ['gallery', 'Gallery', 'image'],
+        ['skills', 'Skills', 'bolt'],
+        ['more', 'More', 'dots']
+      ];
+      const active = phTopView();
+      const cellW = PHONE_W / items.length;
+      items.forEach((item, i) => {
+        const cx = cellW * i + cellW / 2;
+        const isActive = active === item[0];
+        const isHover = phHover('nav:' + item[0]);
+        const color = isActive || isHover ? PHONE_UI.amberText : PHONE_UI.dim;
+        if (isActive) {
+          phRoundRect(ctx, cx - 18, top + 6, 36, 22, 8);
+          ctx.fillStyle = PHONE_UI.amberSoft;
+          ctx.fill();
+        }
+        phIcon(ctx, item[2], cx, top + 17, 15, color);
+        phText(ctx, item[1], cx, top + 42, 8, color, 600, 'center');
+        phAddHit('nav:' + item[0], cellW * i + 2, top + 2, cellW - 4, PHONE_DOCK_H - 6);
+      });
+    }
+
+    function phDrawSubHeader(ctx, title, subtitle) {
+      const y = 36;
+      phPanel(ctx, PHONE_PAD, y, 30, 30, { radius: 10 });
+      phIcon(ctx, 'back', PHONE_PAD + 15, y + 15.5, 13, PHONE_UI.amberText);
+      phAddHit('back', PHONE_PAD - 6, y - 6, 42, 42);
+      phText(ctx, title, PHONE_PAD + 42, y + 14, 17, PHONE_UI.text, 700);
+      if (subtitle) phText(ctx, subtitle, PHONE_PAD + 42, y + 27, 8.5, PHONE_UI.muted, 500);
+      return y + 42;
+    }
+
+    /* ---------- screens ---------- */
+    function phScreenHome(ctx) {
+      phText(ctx, 'WELCOME BACK', PHONE_PAD, 44, 9, PHONE_UI.dim, 700);
+      phText(ctx, 'Lucio Neru', PHONE_PAD, 68, 24, PHONE_UI.text, 700);
+      phText(ctx, 'Designer · Developer · Illustrator', PHONE_PAD, 84, 9.5, PHONE_UI.muted, 500);
+
+      const hx = PHONE_PAD, hy = 96, hw = 288, hh = 96;
+      phPanel(ctx, hx, hy, hw, hh, { radius: 16, focused: phHover('nav:projects') });
+      ctx.save();
+      phRoundRect(ctx, hx, hy, hw, hh, 16);
+      ctx.clip();
+      const grad = ctx.createLinearGradient(hx, hy, hx + hw, hy + hh);
+      grad.addColorStop(0, 'rgba(245,158,11,0.26)');
+      grad.addColorStop(0.55, 'rgba(232,121,249,0.11)');
+      grad.addColorStop(1, 'rgba(12,10,9,0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(hx, hy, hw, hh);
+      ctx.restore();
+      phText(ctx, 'PORTFOLIO OS', hx + 16, hy + 27, 9, PHONE_UI.amberText, 700);
+      phText(ctx, 'Explore my work', hx + 16, hy + 51, 18, PHONE_UI.text, 700);
+      phWrap(ctx, 'Projects, art, skills and music — all inside this phone.', hx + 16, hy + 69, 232, 13, 9.5, PHONE_UI.body, 400, 2);
+      phIcon(ctx, 'chevron', hx + hw - 20, hy + hh / 2, 13, PHONE_UI.muted);
+      phAddHit('nav:projects', hx, hy, hw, hh);
+
+      const stats = [['4', 'Projects', PHONE_UI.amberText], ['8', 'Artworks', PHONE_UI.rose], ['1', 'Track', PHONE_UI.teal]];
+      const gap = 8;
+      const sw = (288 - gap * 2) / 3;
+      stats.forEach((s, i) => {
+        const x = PHONE_PAD + i * (sw + gap);
+        phPanel(ctx, x, 202, sw, 52, { radius: 12 });
+        phText(ctx, s[0], x + sw / 2, 228, 17, s[2], 700, 'center');
+        phText(ctx, s[1], x + sw / 2, 243, 8, PHONE_UI.dim, 600, 'center');
+      });
+
+      const rows = [
+        ['projects', 'grid', 'Projects', '4 case studies', PHONE_UI.amberText],
+        ['gallery', 'image', 'Art Gallery', '8 illustrations', PHONE_UI.rose],
+        ['more', 'dots', 'More', 'About, skills, music', PHONE_UI.teal]
+      ];
+      let ry = 266;
+      rows.forEach((row) => {
+        const id = 'nav:' + row[0];
+        phPanel(ctx, PHONE_PAD, ry, 288, 52, { radius: 14, focused: phHover(id) });
+        phPanel(ctx, PHONE_PAD + 11, ry + 12, 28, 28, { radius: 9, fill: 'rgba(255,255,255,0.05)', stroke: null });
+        phIcon(ctx, row[1], PHONE_PAD + 25, ry + 26, 15, row[4]);
+        phText(ctx, row[2], PHONE_PAD + 50, ry + 23, 12, PHONE_UI.text, 600);
+        phText(ctx, row[3], PHONE_PAD + 50, ry + 37, 9, PHONE_UI.dim, 400);
+        phIcon(ctx, 'chevron', PHONE_PAD + 273, ry + 26, 11, PHONE_UI.dim);
+        phAddHit(id, PHONE_PAD, ry, 288, 52);
+        ry += 58;
+      });
+
+      phPanel(ctx, PHONE_PAD, 442, 288, 34, {
+        radius: 12,
+        fill: 'rgba(45,212,191,0.07)',
+        stroke: 'rgba(45,212,191,0.26)',
+        focused: phHover('open:miku')
+      });
+      phIcon(ctx, 'sparkle', PHONE_PAD + 22, 459, 12, PHONE_UI.teal);
+      phText(ctx, 'Secret guest', PHONE_PAD + 40, 463, 10.5, PHONE_UI.teal, 600);
+      phIcon(ctx, 'chevron', PHONE_PAD + 273, 459, 11, 'rgba(45,212,191,0.6)');
+      phAddHit('open:miku', PHONE_PAD, 442, 288, 34);
+    }
+
+    function phAccentColor(accent) {
+      if (accent === 'teal') return PHONE_UI.teal;
+      if (accent === 'sky') return PHONE_UI.sky;
+      if (accent === 'orange') return '#fb923c';
+      return PHONE_UI.amberText;
+    }
+
+    function phScreenProjects(ctx) {
+      phText(ctx, 'Projects', PHONE_PAD, 52, 22, PHONE_UI.text, 700);
+      phText(ctx, 'Choose a project to explore', PHONE_PAD, 68, 9.5, PHONE_UI.muted, 500);
+
+      let y = 82;
+      Object.entries(projectApps).forEach(([key, app]) => {
+        const id = 'open:project:' + key;
+        const accent = phAccentColor(app.accent);
+        phPanel(ctx, PHONE_PAD, y, 288, 78, { radius: 14, focused: phHover(id) });
+        phPanel(ctx, PHONE_PAD + 12, y + 20, 38, 38, {
+          radius: 11,
+          fill: 'rgba(245,158,11,0.10)',
+          stroke: 'rgba(245,158,11,0.28)'
+        });
+        phText(ctx, app.shortName.charAt(0), PHONE_PAD + 31, y + 46, 18, accent, 700, 'center');
+        phText(ctx, app.name, PHONE_PAD + 60, y + 34, 12, PHONE_UI.text, 600);
+        phText(ctx, app.stack, PHONE_PAD + 60, y + 50, 8.5, PHONE_UI.dim, 500);
+        phIcon(ctx, 'chevron', PHONE_PAD + 270, y + 39, 12, PHONE_UI.dim);
+        phAddHit(id, PHONE_PAD, y, 288, 78);
+        y += 86;
+      });
+      phText(ctx, 'Tap a project for the case study', PHONE_W / 2, 442, 8, PHONE_UI.dim, 500, 'center');
+    }
+
+    function phScreenProject(ctx) {
+      const app = projectApps[phActive().param];
+      if (!app) { phScreenProjects(ctx); return; }
+      const accent = phAccentColor(app.accent);
+      let y = phDrawSubHeader(ctx, 'Case Study', app.shortName);
+
+      phPanel(ctx, PHONE_PAD, y, 288, 92, { radius: 16 });
+      phPanel(ctx, PHONE_PAD + 14, y + 16, 42, 42, {
+        radius: 12,
+        fill: 'rgba(245,158,11,0.12)',
+        stroke: 'rgba(245,158,11,0.3)'
+      });
+      phText(ctx, app.shortName.charAt(0), PHONE_PAD + 35, y + 45, 20, accent, 700, 'center');
+      phText(ctx, app.name, PHONE_PAD + 66, y + 33, 12.5, PHONE_UI.text, 700);
+      phText(ctx, app.stack, PHONE_PAD + 66, y + 49, 8.5, PHONE_UI.muted, 500);
+      phPanel(ctx, PHONE_PAD + 66, y + 60, 52, 16, { radius: 5, fill: 'rgba(245,158,11,0.16)', stroke: null });
+      phText(ctx, 'CASE STUDY', PHONE_PAD + 92, y + 71.5, 7, PHONE_UI.amberText, 700, 'center');
+      y += 104;
+
+      phText(ctx, 'OVERVIEW', PHONE_PAD, y + 8, 8.5, PHONE_UI.dim, 700);
+      y = phWrap(ctx, app.description, PHONE_PAD, y + 26, 288, 15, 10.5, PHONE_UI.body, 400) + 14;
+
+      phText(ctx, 'BUILT WITH', PHONE_PAD, y + 8, 8.5, PHONE_UI.dim, 700);
+      y += 20;
+      const chips = app.stack.split('·').map((s) => s.trim()).filter(Boolean);
+      let cx = PHONE_PAD;
+      chips.forEach((chip) => {
+        phFont(ctx, 9, 600);
+        const w = ctx.measureText(chip).width + 20;
+        if (cx + w > PHONE_PAD + 288) { cx = PHONE_PAD; y += 26; }
+        phPanel(ctx, cx, y, w, 22, { radius: 8, fill: 'rgba(255,255,255,0.05)', stroke: PHONE_UI.border });
+        phText(ctx, chip, cx + w / 2, y + 15, 9, PHONE_UI.body, 600, 'center');
+        cx += w + 6;
+      });
+      y += 38;
+
+      const btnId = 'live:' + phActive().param;
+      phPanel(ctx, PHONE_PAD, y, 288, 42, { radius: 13, fill: PHONE_UI.amber, stroke: null, focused: phHover(btnId) });
+      phText(ctx, 'Open live project', PHONE_W / 2, y + 26, 11.5, '#1c1917', 700, 'center');
+      phAddHit(btnId, PHONE_PAD, y, 288, 42);
+    }
+
+    function phScreenAbout(ctx) {
+      let y = phDrawSubHeader(ctx, 'About Me', 'Designer & developer');
+      y = phWrap(ctx, 'I design visuals, build interfaces, and draw characters.', PHONE_PAD, y + 12, 288, 17, 13, PHONE_UI.text, 600);
+      y = phWrap(ctx, "I'm an Information Technology student and creative designer who enjoys bringing structure, polish, and personality to digital work.", PHONE_PAD, y + 8, 288, 14, 10, PHONE_UI.body, 400) + 10;
+
+      const cards = [
+        ['FOCUS', 'UI/UX & front-end', PHONE_UI.amberText],
+        ['TOOLS', 'Figma · React', PHONE_UI.sky],
+        ['ALSO', 'Character illustration', PHONE_UI.rose],
+        ['BASED IN', 'Philippines', PHONE_UI.teal]
+      ];
+      const cw = (288 - 8) / 2;
+      cards.forEach((card, i) => {
+        const x = PHONE_PAD + (i % 2) * (cw + 8);
+        const cy = y + Math.floor(i / 2) * 56;
+        phPanel(ctx, x, cy, cw, 48, { radius: 12 });
+        phText(ctx, card[0], x + 11, cy + 17, 7.5, PHONE_UI.dim, 700);
+        phText(ctx, card[1], x + 11, cy + 33, 9.5, card[2], 600);
+      });
+      y += 120;
+
+      phPanel(ctx, PHONE_PAD, y, 288, 46, { radius: 12, fill: 'rgba(245,158,11,0.07)', stroke: PHONE_UI.amberLine });
+      phWrap(ctx, 'Plan the structure, then polish the details — the same habit on both sides of the work.', PHONE_PAD + 14, y + 19, 260, 13, 9, PHONE_UI.amberText, 400, 2);
+
+      phPanel(ctx, PHONE_PAD, y + 58, 288, 38, { radius: 12, focused: phHover('nav:skills') });
+      phText(ctx, 'See the full toolkit', PHONE_PAD + 14, y + 82, 10.5, PHONE_UI.body, 600);
+      phIcon(ctx, 'chevron', PHONE_PAD + 270, y + 77, 11, PHONE_UI.dim);
+      phAddHit('nav:skills', PHONE_PAD, y + 58, 288, 38);
+    }
+
+    const PHONE_SKILL_GROUPS = [
+      ['Development', PHONE_UI.sky, ['HTML & CSS', 'JavaScript', 'React', 'Vite', 'TypeScript', 'SQL', 'Three.js', 'GSAP', 'Tailwind', 'Tone.js']],
+      ['Creative Suite', PHONE_UI.amberText, ['MediBang Paint Pro', 'Canva', 'Filmora', 'DaVinci Resolve']]
+    ];
+
+    function phScreenSkills(ctx) {
+      phText(ctx, 'Skills', PHONE_PAD, 52, 22, PHONE_UI.text, 700);
+      phText(ctx, 'Development and creative tools', PHONE_PAD, 68, 9.5, PHONE_UI.muted, 500);
+
+      let y = 86;
+      PHONE_SKILL_GROUPS.forEach((group) => {
+        phText(ctx, group[0], PHONE_PAD, y, 9, group[1], 700);
+        y += 14;
+        let cx = PHONE_PAD;
+        group[2].forEach((chip) => {
+          phFont(ctx, 9, 600);
+          const w = ctx.measureText(chip).width + 20;
+          if (cx + w > PHONE_PAD + 288) { cx = PHONE_PAD; y += 27; }
+          phPanel(ctx, cx, y, w, 22, { radius: 8 });
+          phText(ctx, chip, cx + w / 2, y + 15, 9, PHONE_UI.body, 600, 'center');
+          cx += w + 6;
+        });
+        y += 38;
+      });
+
+      phPanel(ctx, PHONE_PAD, 392, 288, 74, { radius: 14, fill: 'rgba(56,189,248,0.06)', stroke: 'rgba(56,189,248,0.22)' });
+      phWrap(ctx, 'I move between building interfaces and drawing characters, using the same habits on both sides.', PHONE_PAD + 14, 412, 260, 14, 9.5, 'rgba(186,230,253,0.92)', 400, 3);
+    }
+
+    function phScreenGallery(ctx) {
+      phText(ctx, 'Art Gallery', PHONE_PAD, 52, 22, PHONE_UI.text, 700);
+      phText(ctx, String(galleryArtworks.length) + ' illustrations', PHONE_PAD, 68, 9.5, PHONE_UI.muted, 500);
+
+      const cols = 3;
+      const gap = 8;
+      const w = (288 - gap * (cols - 1)) / cols;
+      const h = w * 4 / 3;
+      galleryArtworks.forEach((art, i) => {
+        const col = i % cols;
+        const row = Math.floor(i / cols);
+        const x = PHONE_PAD + col * (w + gap);
+        const y = 80 + row * (h + gap);
+        if (y + h > 492) return;
+        const src = art.texture && art.texture.userData ? art.texture.userData.src : null;
+        const img = phGetImage(src);
+
+        phRoundRect(ctx, x, y, w, h, 10);
+        ctx.save();
+        ctx.clip();
+        if (img) {
+          phDrawImageCover(ctx, img, x, y, w, h);
+        } else {
+          ctx.fillStyle = PHONE_UI.card;
+          ctx.fillRect(x, y, w, h);
+          phText(ctx, '·', x + w / 2, y + h / 2 + 5, 16, PHONE_UI.dim, 700, 'center');
+        }
+        const shade = ctx.createLinearGradient(0, y + h - 34, 0, y + h);
+        shade.addColorStop(0, 'rgba(12,10,9,0)');
+        shade.addColorStop(1, 'rgba(12,10,9,0.92)');
+        ctx.fillStyle = shade;
+        ctx.fillRect(x, y + h - 34, w, 34);
+        ctx.restore();
+
+        phText(ctx, art.title, x + 6, y + h - 7, 8.5, PHONE_UI.text, 600);
+
+        phRoundRect(ctx, x, y, w, h, 10);
+        ctx.strokeStyle = phHover('open:art:' + i) ? PHONE_UI.amber : 'rgba(41,37,36,0.9)';
+        ctx.lineWidth = phHover('open:art:' + i) ? 2 : 1;
+        ctx.stroke();
+        phAddHit('open:art:' + i, x, y, w, h);
+      });
+    }
+
+    function phScreenArt(ctx) {
+      const index = Number(phActive().param) || 0;
+      const art = galleryArtworks[index];
+      if (!art) { phScreenGallery(ctx); return; }
+      let y = phDrawSubHeader(ctx, art.title, art.orientation + ' artwork');
+
+      const boxW = 288;
+      const boxH = 236;
+      phPanel(ctx, PHONE_PAD, y, boxW, boxH, { radius: 14, fill: '#0f0d0c' });
+      const src = art.texture && art.texture.userData ? art.texture.userData.src : null;
+      const img = phGetImage(src);
+      ctx.save();
+      phRoundRect(ctx, PHONE_PAD, y, boxW, boxH, 14);
+      ctx.clip();
+      if (img) {
+        phDrawImageContain(ctx, img, PHONE_PAD, y, boxW, boxH);
+      } else {
+        ctx.fillStyle = PHONE_UI.card;
+        ctx.fillRect(PHONE_PAD, y, boxW, boxH);
+        phText(ctx, 'Loading artwork…', PHONE_W / 2, y + boxH / 2, 10, PHONE_UI.dim, 500, 'center');
+      }
+      ctx.restore();
+      y += boxH + 18;
+
+      phText(ctx, 'ILLUSTRATION', PHONE_PAD, y, 8, PHONE_UI.dim, 700);
+      y = phWrap(ctx, art.desc, PHONE_PAD, y + 15, 288, 14, 10, PHONE_UI.body, 400);
+
+      phPanel(ctx, PHONE_PAD, 376, 288, 40, {
+        radius: 12,
+        fill: 'rgba(245,158,11,0.10)',
+        stroke: PHONE_UI.amberLine,
+        focused: phHover('art:room')
+      });
+      phText(ctx, 'View in the room', PHONE_W / 2, 401, 10.5, PHONE_UI.amberText, 700, 'center');
+      phAddHit('art:room', PHONE_PAD, 376, 288, 40);
+
+      const by = 428;
+      const bw = (288 - 10) / 2;
+      phPanel(ctx, PHONE_PAD, by, bw, 40, { radius: 12, focused: phHover('art:prev') });
+      phText(ctx, '‹ Previous', PHONE_PAD + bw / 2, by + 25, 10.5, PHONE_UI.body, 600, 'center');
+      phAddHit('art:prev', PHONE_PAD, by, bw, 40);
+      phPanel(ctx, PHONE_PAD + bw + 10, by, bw, 40, { radius: 12, focused: phHover('art:next') });
+      phText(ctx, 'Next ›', PHONE_PAD + bw + 10 + bw / 2, by + 25, 10.5, PHONE_UI.body, 600, 'center');
+      phAddHit('art:next', PHONE_PAD + bw + 10, by, bw, 40);
+    }
+
+    function phScreenMusic(ctx) {
+      let y = phDrawSubHeader(ctx, 'Music', 'Original soundtrack');
+
+      const cx = PHONE_W / 2;
+      const cy = y + 100;
+      const r = 84;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r + 9, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(245,158,11,0.08)';
+      ctx.fill();
+
+      const disc = ctx.createRadialGradient(cx, cy, r * 0.2, cx, cy, r);
+      disc.addColorStop(0, '#292524');
+      disc.addColorStop(1, '#090807');
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fillStyle = disc;
+      ctx.fill();
+
+      for (let i = 1; i <= 4; i++) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, r * (0.3 + i * 0.15), 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(255,255,255,0.045)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+
+      const cover = phGetImage('portfolio-assets/donut-hole-cover.jpg');
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 0.56, 0, Math.PI * 2);
+      ctx.clip();
+      if (cover) phDrawImageCover(ctx, cover, cx - r * 0.56, cy - r * 0.56, r * 1.12, r * 1.12);
+      else {
+        ctx.fillStyle = PHONE_UI.card;
+        ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+      }
+      ctx.restore();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 0.56, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(245,158,11,0.55)';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+      ctx.fillStyle = PHONE_UI.bg;
+      ctx.fill();
+
+      y = cy + r + 28;
+      phText(ctx, 'Donut Hole', PHONE_W / 2, y, 17, PHONE_UI.text, 700, 'center');
+      phText(ctx, 'Lucio Neru · Original track', PHONE_W / 2, y + 16, 9.5, PHONE_UI.muted, 500, 'center');
+
+      const py = y + 42;
+      const duration = phoneMusicDuration();
+      const progress = duration > 0 ? Math.min(1, phoneMusicCurrent() / duration) : 0;
+      phRoundRect(ctx, PHONE_PAD, py, 288, 5, 3);
+      ctx.fillStyle = 'rgba(255,255,255,0.10)';
+      ctx.fill();
+      phRoundRect(ctx, PHONE_PAD, py, Math.max(5, 288 * progress), 5, 3);
+      ctx.fillStyle = PHONE_UI.amber;
+      ctx.fill();
+      phText(ctx, phoneFormatTime(phoneMusicCurrent()), PHONE_PAD, py + 18, 8.5, PHONE_UI.dim, 600);
+      phText(ctx, phoneFormatTime(duration), PHONE_PAD + 288, py + 18, 8.5, PHONE_UI.dim, 600, 'right');
+
+      const bx = PHONE_W / 2;
+      const by = py + 60;
+      ctx.beginPath();
+      ctx.arc(bx, by, 26, 0, Math.PI * 2);
+      ctx.fillStyle = PHONE_UI.amber;
+      ctx.fill();
+      phIcon(ctx, phoneMusicPlaying ? 'pause' : 'play', bx + (phoneMusicPlaying ? 0 : 1.5), by, 18, '#1c1917');
+      phAddHit('music:toggle', bx - 34, by - 34, 68, 68);
+
+      phText(ctx, 'Audio keeps playing while you explore', PHONE_W / 2, 470, 8, PHONE_UI.dim, 500, 'center');
+    }
+
+    function phScreenMiku(ctx) {
+      let y = phDrawSubHeader(ctx, 'Secret Guest', 'Hatsune Miku');
+
+      phPanel(ctx, PHONE_PAD, y + 4, 288, 150, {
+        radius: 16,
+        fill: 'rgba(45,212,191,0.07)',
+        stroke: 'rgba(45,212,191,0.3)'
+      });
+      phIcon(ctx, 'sparkle', PHONE_W / 2, y + 66, 48, PHONE_UI.teal);
+      phText(ctx, 'Hatsune Miku', PHONE_W / 2, y + 114, 15, PHONE_UI.text, 700, 'center');
+      phText(ctx, 'Joined the desk', PHONE_W / 2, y + 132, 9.5, 'rgba(45,212,191,0.85)', 500, 'center');
+      y += 172;
+
+      phWrap(ctx, 'A hidden guest hiding on the shelf. Tap the crystal in the room to summon the full 3D easter egg.', PHONE_PAD, y + 6, 288, 14, 10, PHONE_UI.body, 400);
+
+      phPanel(ctx, PHONE_PAD, 420, 288, 42, {
+        radius: 13,
+        fill: 'rgba(45,212,191,0.14)',
+        stroke: 'rgba(45,212,191,0.4)',
+        focused: phHover('miku:summon')
+      });
+      phText(ctx, 'Summon Miku in 3D', PHONE_W / 2, 446, 11, PHONE_UI.teal, 700, 'center');
+      phAddHit('miku:summon', PHONE_PAD, 420, 288, 42);
+    }
+
+    function phScreenMore(ctx) {
+      phText(ctx, 'More', PHONE_PAD, 52, 22, PHONE_UI.text, 700);
+      phText(ctx, 'Everything else in the studio', PHONE_PAD, 68, 9.5, PHONE_UI.muted, 500);
+
+      const rows = [
+        ['open:about', 'user', 'About Me', 'Background and focus', PHONE_UI.amberText],
+        ['nav:skills', 'bolt', 'Skills', 'Tools and strengths', PHONE_UI.sky],
+        ['open:music', 'speaker', 'Music', 'Original soundtrack', PHONE_UI.amberText],
+        ['nav:gallery', 'image', 'Art Gallery', '8 illustrations', PHONE_UI.rose],
+        ['open:miku', 'sparkle', 'Secret Guest', 'Hatsune Miku', PHONE_UI.teal]
+      ];
+      let y = 84;
+      rows.forEach((row) => {
+        phPanel(ctx, PHONE_PAD, y, 288, 58, { radius: 14, focused: phHover(row[0]) });
+        phPanel(ctx, PHONE_PAD + 12, y + 13, 32, 32, { radius: 10, fill: 'rgba(255,255,255,0.05)', stroke: null });
+        phIcon(ctx, row[1], PHONE_PAD + 28, y + 29, 16, row[4]);
+        phText(ctx, row[2], PHONE_PAD + 54, y + 25, 12, PHONE_UI.text, 600);
+        phText(ctx, row[3], PHONE_PAD + 54, y + 40, 9, PHONE_UI.dim, 400);
+        phIcon(ctx, 'chevron', PHONE_PAD + 270, y + 29, 12, PHONE_UI.dim);
+        phAddHit(row[0], PHONE_PAD, y, 288, 58);
+        y += 66;
+      });
+
+      phText(ctx, 'LUCIO NERU · PORTFOLIO OS', PHONE_W / 2, 456, 7.5, PHONE_UI.dim, 700, 'center');
+    }
+
+    /* ---------- renderer ---------- */
+    function phoneDraw() {
+      if (!laptopScreenContext || !laptopScreenTexture || !laptopScreenCanvas) return;
+      if (window.innerWidth >= 640) return;
+
+      const ctx = laptopScreenContext;
+      const cw = laptopScreenCanvas.width;
+      const ch = laptopScreenCanvas.height;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, cw, ch);
+      ctx.setTransform(cw / PHONE_W, 0, 0, ch / PHONE_H, 0, 0);
+
+      phoneHitRegions = [];
+
+      ctx.fillStyle = PHONE_UI.bg;
+      ctx.fillRect(0, 0, PHONE_W, PHONE_H);
+
+      const glow = ctx.createRadialGradient(PHONE_W * 0.78, -30, 8, PHONE_W * 0.78, -30, 260);
+      glow.addColorStop(0, 'rgba(245,158,11,0.17)');
+      glow.addColorStop(1, 'rgba(245,158,11,0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, PHONE_W, 320);
+
+      const view = phActive().view;
+      if (view === 'home') phScreenHome(ctx);
+      else if (view === 'projects') phScreenProjects(ctx);
+      else if (view === 'project') phScreenProject(ctx);
+      else if (view === 'about') phScreenAbout(ctx);
+      else if (view === 'skills') phScreenSkills(ctx);
+      else if (view === 'gallery') phScreenGallery(ctx);
+      else if (view === 'art') phScreenArt(ctx);
+      else if (view === 'music') phScreenMusic(ctx);
+      else if (view === 'miku') phScreenMiku(ctx);
+      else if (view === 'more') phScreenMore(ctx);
+      else phScreenHome(ctx);
+
+      phDrawStatusBar(ctx);
+      phDrawDock(ctx);
+
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
       laptopScreenTexture.needsUpdate = true;
-      laptopScreenView = 'desktop';
+    }
+
+    const MOBILE_DOCK_MAP = {
+      home: 'studio',
+      projects: 'projects',
+      gallery: 'gallery',
+      skills: 'skills',
+      more: 'more'
+    };
+
+    function setMobileDockActive(view) {
+      const target = MOBILE_DOCK_MAP[view] || null;
+      document.querySelectorAll('#mobile-dock .dock-btn').forEach((btn) => {
+        if (btn.dataset.dock === target) {
+          btn.setAttribute('aria-current', 'page');
+        } else {
+          btn.removeAttribute('aria-current');
+        }
+      });
+    }
+
+    function openMobileDock(key) {
+      if (key === 'studio') {
+        resetCameraView();
+        return;
+      }
+      // Every mobile destination now lives inside the 3D phone screen.
+      openMobilePhone();
+      phoneSelect(key);
     }
 
     function renderMobilePortfolioHub(view = 'home') {
+      setMobileDockActive(view);
+
+      const tabs = [
+        ['projects', 'Projects'],
+        ['about', 'About'],
+        ['skills', 'Skills'],
+        ['more', 'More']
+      ];
+      const activeTab = view === 'about' || view === 'skills' || view === 'projects' || view === 'more'
+        ? view
+        : (view === 'music' || view === 'gallery' || view === 'miku' ? 'more' : null);
+
       const nav = `
-        <div class="grid grid-cols-2 gap-2 mb-5">
-          <button type="button" onclick="renderMobilePortfolioHub('projects')" class="rounded-xl border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-xs font-bold text-amber-200">Projects</button>
-          <button type="button" onclick="renderMobilePortfolioHub('about')" class="rounded-xl border border-stone-700 bg-stone-800/70 px-3 py-2 text-xs font-bold text-stone-200">About me</button>
-          <button type="button" onclick="renderMobilePortfolioHub('skills')" class="rounded-xl border border-sky-400/30 bg-sky-500/10 px-3 py-2 text-xs font-bold text-sky-200">Skills</button>
-          <button type="button" onclick="renderMobilePortfolioHub('more')" class="rounded-xl border border-teal-400/30 bg-teal-500/10 px-3 py-2 text-xs font-bold text-teal-200">More</button>
+        <div class="mb-4 flex gap-1.5 rounded-2xl border border-stone-800/80 bg-stone-950/60 p-1.5">
+          ${tabs.map(([key, label]) => `
+            <button type="button" onclick="renderMobilePortfolioHub('${key}')" class="flex-1 rounded-xl px-1 py-2 text-[11px] font-bold transition-colors ${activeTab === key ? 'bg-amber-400/15 text-amber-200 shadow-[inset_0_0_0_1px_rgba(245,158,11,0.35)]' : 'text-stone-400'}">${label}</button>
+          `).join('')}
         </div>
       `;
 
@@ -1796,7 +2980,7 @@
           `
             <div class="space-y-4">
               <div class="rounded-2xl border border-amber-400/30 bg-stone-800/70 p-4 text-center">
-                <img src="portfolio-assets/donut-hole-cover.png" alt="Donut Hole cover art" class="mx-auto h-40 w-40 rounded-full border-4 border-amber-300/70 object-cover shadow-xl">
+                <img src="portfolio-assets/donut-hole-cover.jpg" alt="Donut Hole cover art" class="mx-auto h-40 w-40 rounded-full border-4 border-amber-300/70 object-cover shadow-xl">
                 <p class="mt-4 text-lg font-bold text-white">Donut Hole</p>
                 <p class="text-xs text-stone-400">Hachi</p>
               </div>
@@ -1814,12 +2998,12 @@
           `
             <div class="grid grid-cols-2 gap-3">
               ${[
-                ['noah-3.png', 'Royal Noah'],
-                ['gumi-new.png', 'Gumi'],
-                ['teto-new.png', 'Teto'],
-                ['natsuki-new.png', 'Natsuki'],
-                ['yan-sim-vocaloid.png', 'Vocaloid'],
-                ['MONIKA.png', 'Monika']
+                ['noah-3.jpg', 'Royal Noah'],
+                ['gumi-new.jpg', 'Gumi'],
+                ['teto-new.jpg', 'Teto'],
+                ['natsuki-new.jpg', 'Natsuki'],
+                ['yan-sim-vocaloid.jpg', 'Vocaloid'],
+                ['MONIKA.jpg', 'Monika']
               ].map(([file, title]) => `
                 <figure class="overflow-hidden rounded-xl border border-stone-700 bg-stone-800/60">
                   <img src="portfolio-assets/art-works/${file}" alt="${title}" loading="lazy" class="aspect-[3/4] w-full object-cover">
@@ -1860,6 +3044,20 @@
               <h3 class="mt-2 text-xl font-bold text-white">Explore my work</h3>
               <p class="mt-2 text-xs leading-relaxed text-stone-300">Projects, background, skills, art, music, and the secret Miku guest are organized here so the full portfolio fits comfortably on your phone.</p>
             </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div class="rounded-xl border border-stone-800 bg-stone-900/60 px-2 py-3 text-center">
+                <p class="text-lg font-bold text-amber-300">4</p>
+                <p class="text-[10px] font-semibold uppercase tracking-wide text-stone-500">Projects</p>
+              </div>
+              <div class="rounded-xl border border-stone-800 bg-stone-900/60 px-2 py-3 text-center">
+                <p class="text-lg font-bold text-fuchsia-300">8</p>
+                <p class="text-[10px] font-semibold uppercase tracking-wide text-stone-500">Artworks</p>
+              </div>
+              <div class="rounded-xl border border-stone-800 bg-stone-900/60 px-2 py-3 text-center">
+                <p class="text-lg font-bold text-teal-300">1</p>
+                <p class="text-[10px] font-semibold uppercase tracking-wide text-stone-500">Soundtrack</p>
+              </div>
+            </div>
             <button type="button" onclick="renderMobilePortfolioHub('projects')" class="w-full rounded-xl bg-amber-400 px-4 py-3 text-sm font-bold text-stone-950 transition-colors hover:bg-amber-300">Open projects app →</button>
           </div>
         `
@@ -1893,7 +3091,7 @@
     function drawLaptopDesktop() {
       if (!laptopScreenContext || !laptopScreenTexture) return;
       if (window.innerWidth < 640) {
-        drawMobilePhoneHome();
+        phoneDraw();
         return;
       }
       const ctx = laptopScreenContext;
@@ -2469,17 +3667,19 @@
 
     // --- Initialize 3D Art Gallery Collection ---
     function loadGalleryTexture(path) {
-      return new THREE.TextureLoader().load(
+      const texture = new THREE.TextureLoader().load(
         path,
-        (texture) => {
-          texture.encoding = THREE.LinearEncoding;
-          texture.minFilter = THREE.LinearMipmapLinearFilter;
-          texture.magFilter = THREE.LinearFilter;
-          texture.generateMipmaps = true;
+        (loaded) => {
+          loaded.encoding = THREE.LinearEncoding;
+          loaded.minFilter = THREE.LinearMipmapLinearFilter;
+          loaded.magFilter = THREE.LinearFilter;
+          loaded.generateMipmaps = true;
         },
         undefined,
         (error) => console.error(`Unable to load gallery artwork: ${path}`, error)
       );
+      texture.userData = { src: path };
+      return texture;
     }
 
     function initGalleryArtworks() {
@@ -2491,7 +3691,7 @@
           width: 0.92,
           height: 1.28,
           badgeY: 3.34,
-          texture: loadGalleryTexture("portfolio-assets/art-works/ART----.png")
+          texture: loadGalleryTexture("portfolio-assets/art-works/ART----.jpg")
         },
         {
           title: "Gumi",
@@ -2500,7 +3700,7 @@
           width: 0.92,
           height: 1.28,
           badgeY: 3.34,
-          texture: loadGalleryTexture("portfolio-assets/art-works/gumi-new.png")
+          texture: loadGalleryTexture("portfolio-assets/art-works/gumi-new.jpg")
         },
         {
           title: "Prieston",
@@ -2509,7 +3709,7 @@
           width: 0.92,
           height: 1.28,
           badgeY: 3.34,
-          texture: loadGalleryTexture("portfolio-assets/art-works/teto-new.png")
+          texture: loadGalleryTexture("portfolio-assets/art-works/teto-new.jpg")
         },
         {
           title: "Natsuki",
@@ -2518,7 +3718,7 @@
           width: 0.92,
           height: 1.28,
           badgeY: 3.34,
-          texture: loadGalleryTexture("portfolio-assets/art-works/natsuki-new.png")
+          texture: loadGalleryTexture("portfolio-assets/art-works/natsuki-new.jpg")
         },
         {
           title: "Natsuki",
@@ -2527,7 +3727,7 @@
           width: 0.92,
           height: 1.28,
           badgeY: 3.34,
-          texture: loadGalleryTexture("portfolio-assets/art-works/natsuki-silly-new.png")
+          texture: loadGalleryTexture("portfolio-assets/art-works/natsuki-silly-new.jpg")
         },
         {
           title: "Noah",
@@ -2536,7 +3736,7 @@
           width: 0.92,
           height: 1.28,
           badgeY: 3.34,
-          texture: loadGalleryTexture("portfolio-assets/art-works/noah-3.png")
+          texture: loadGalleryTexture("portfolio-assets/art-works/noah-3.jpg")
         },
         {
           title: "Yan Sim Vocaloid",
@@ -2545,7 +3745,7 @@
           width: 0.92,
           height: 1.28,
           badgeY: 3.34,
-          texture: loadGalleryTexture("portfolio-assets/art-works/yan-sim-vocaloid.png")
+          texture: loadGalleryTexture("portfolio-assets/art-works/yan-sim-vocaloid.jpg")
         },
         {
           title: "Yumemi",
@@ -2554,7 +3754,7 @@
           width: 0.92,
           height: 1.28,
           badgeY: 3.34,
-          texture: loadGalleryTexture("portfolio-assets/art-works/yumemi.png")
+          texture: loadGalleryTexture("portfolio-assets/art-works/yumemi.jpg")
         }
       ];
     }
@@ -3035,7 +4235,7 @@
         interactiveObjects.push(posterFrameMesh);
       }
 
-      drawMobilePhoneHome();
+      phoneReset();
     }
 
     // --- Helper: Build Stylized Idol-Pose Hatsune Miku Collectible Figure ---
@@ -3244,39 +4444,22 @@
 
       const x = hit.uv.x * laptopScreenCanvas.width;
       const y = (1 - hit.uv.y) * laptopScreenCanvas.height;
-      if (window.innerWidth < 640 && laptopScreenView === 'desktop') {
-        const mobileApp = x >= 24 && x <= 152 && y >= 120 && y <= 208
-          ? 'projects'
-          : x >= 168 && x <= 296 && y >= 120 && y <= 208
-            ? 'about'
-            : x >= 24 && x <= 152 && y >= 238 && y <= 326
-              ? 'skills'
-              : x >= 168 && x <= 296 && y >= 238 && y <= 326
-                ? 'miku'
-                : x >= 24 && x <= 152 && y >= 356 && y <= 444
-                  ? 'music'
-                  : null;
-        if (mobileApp) {
+      if (window.innerWidth < 640) {
+        const hitId = phoneHitTest(x, y);
+        if (hitId) {
           laptopScreenHover = null;
-          renderMobilePortfolioHub(mobileApp);
-          document.getElementById('info-modal').classList.remove('translate-x-full');
+          handlePhoneHit(hitId);
         }
         return true;
       }
       if (laptopScreenView === 'desktop' && y >= 70 && y <= 170) {
         const index = Math.floor((x - 48) / 112);
         const keys = Object.keys(projectApps);
-        const mobileAppHit = window.innerWidth < 640 && x >= 204 && x <= 268;
-        const desktopAppHit = window.innerWidth >= 640
-          && index >= 0
+        const desktopAppHit = index >= 0
           && index < keys.length
           && x >= 48 + index * 112
           && x <= 128 + index * 112;
-        if (mobileAppHit) {
-          laptopScreenHover = null;
-          renderMobilePortfolioHub('projects');
-          document.getElementById('info-modal').classList.remove('translate-x-full');
-        } else if (desktopAppHit) {
+        if (desktopAppHit) {
           laptopScreenHover = null;
           drawLaptopProject(keys[index]);
         }
@@ -3299,6 +4482,10 @@
         renderer.domElement.style.cursor = 'default';
         return;
       }
+      if (window.innerWidth < 640) {
+        renderer.domElement.style.cursor = 'default';
+        return;
+      }
       mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
       mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
       raycaster.setFromCamera(mouse, camera);
@@ -3307,28 +4494,12 @@
       if (hit && hit.uv) {
         const x = hit.uv.x * laptopScreenCanvas.width;
         const y = (1 - hit.uv.y) * laptopScreenCanvas.height;
-        if (window.innerWidth < 640 && laptopScreenView === 'desktop') {
-          const mobileApps = [
-            ['Projects', 24, 152, 120, 208],
-            ['About Me', 168, 296, 120, 208],
-            ['Skills', 24, 152, 238, 326],
-            ['Miku', 168, 296, 238, 326],
-            ['Music', 24, 152, 356, 444]
-          ];
-          const app = mobileApps.find(([, minX, maxX, minY, maxY]) => (
-            x >= minX && x <= maxX && y >= minY && y <= maxY
-          ));
-          nextHover = app ? `mobile:${app[0]}` : null;
-        } else if (laptopScreenView !== 'desktop' && y < 32 && x < 120) {
+        if (laptopScreenView !== 'desktop' && y < 32 && x < 120) {
           nextHover = 'desktop';
         } else if (laptopScreenView === 'desktop' && y >= 70 && y <= 170) {
-          if (window.innerWidth < 640 && x >= 204 && x <= 268) {
-            nextHover = 'app:0';
-          } else {
-            const index = Math.floor((x - 48) / 112);
-            if (index >= 0 && index < Object.keys(projectApps).length && x >= 48 + index * 112 && x <= 128 + index * 112) {
-              nextHover = `app:${index}`;
-            }
+          const index = Math.floor((x - 48) / 112);
+          if (index >= 0 && index < Object.keys(projectApps).length && x >= 48 + index * 112 && x <= 128 + index * 112) {
+            nextHover = `app:${index}`;
           }
         } else if (laptopScreenView !== 'desktop' && y >= 210 && y <= 265 && x >= 20 && x <= 210) {
           nextHover = 'live';
@@ -3381,18 +4552,6 @@
       );
       if (moveDist > 6) return;
 
-      if (window.innerWidth < 640 && activeSection !== 'laptop' && posterFrameMesh && posterArtMesh) {
-        mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
-        mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
-        raycaster.setFromCamera(mouse, camera);
-        const mobilePaintingHit = raycaster.intersectObjects([posterFrameMesh, posterArtMesh], false)[0];
-        if (mobilePaintingHit) {
-          focusOnObject('laptop');
-          renderMobilePortfolioHub('gallery');
-          return;
-        }
-      }
-
       if (handleLaptopScreenClick(event)) return;
 
       mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
@@ -3406,8 +4565,8 @@
         const sectionKey = clickedObj.userData.sectionKey;
         if (sectionKey === 'secret_miku') {
           if (window.innerWidth < 640) {
-            focusOnObject('laptop');
-            renderMobilePortfolioHub('miku');
+            openMobilePhone();
+            phoneSelect('miku');
           } else {
             triggerSecretMiku();
           }
@@ -3418,12 +4577,11 @@
             const mobileHubViews = {
               about: 'about',
               speaker: 'music',
-              shelf: 'skills',
-              poster: 'gallery'
+              shelf: 'skills'
             };
             if (window.innerWidth < 640 && mobileHubViews[sectionKey]) {
-              focusOnObject('laptop');
-              renderMobilePortfolioHub(mobileHubViews[sectionKey]);
+              openMobilePhone();
+              phoneSelect(mobileHubViews[sectionKey]);
             } else {
               focusOnObject(sectionKey);
             }
@@ -3518,7 +4676,6 @@
 
       activeSection = sectionKey;
       document.getElementById('instruction-hint').style.opacity = '0';
-      document.getElementById('mobile-phone-hint').classList.add('opacity-0');
 
       const modal = document.getElementById('info-modal');
       const galleryBar = document.getElementById('gallery-controls');
@@ -3528,6 +4685,7 @@
         setGalleryArtwork(currentGalleryIndex, false);
         galleryBar.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-4');
         galleryBar.classList.add('opacity-100', 'pointer-events-auto', 'translate-y-0');
+        document.body.classList.add('gallery-open');
 
         const currentArt = galleryArtworks[currentGalleryIndex];
         const targetCamZ = currentArt && currentArt.orientation === 'Horizontal' ? 0.85 : 0.62;
@@ -3551,16 +4709,18 @@
       if (sectionKey === 'laptop') {
         modal.classList.add('translate-x-full');
         laptopScreenView = 'desktop';
-        drawLaptopDesktop();
+        document.body.classList.remove('gallery-open');
         if (window.innerWidth < 640) {
+          document.body.classList.add('phone-open');
+          phoneReset();
           document.getElementById('mobile-phone-back').classList.add('is-visible');
           if (mobilePhoneScreen) mobilePhoneScreen.visible = true;
           camera.fov = 42;
           camera.updateProjectionMatrix();
           gsap.to(mobilePhoneGroup.scale, {
-            x: 1.12,
-            y: 1.12,
-            z: 1.12,
+            x: 0.82,
+            y: 0.82,
+            z: 0.82,
             duration: 0.6,
             ease: "power3.out"
           });
@@ -3570,10 +4730,12 @@
             ease: "power3.out"
           });
           gsap.to(mobilePhoneGroup.position, {
-            y: 1.92,
+            y: 2.0,
             duration: 0.7,
             ease: "power3.out"
           });
+        } else {
+          drawLaptopDesktop();
         }
         gsap.to(camera.position, {
           x: 0,
@@ -3615,6 +4777,7 @@
       // Standard Object Drawer Flow
       galleryBar.classList.remove('opacity-100', 'pointer-events-auto', 'translate-y-0');
       galleryBar.classList.add('opacity-0', 'pointer-events-none', 'translate-y-4');
+      document.body.classList.remove('gallery-open');
 
       const isDesktop = window.innerWidth >= 640;
       const offsetX = isDesktop
@@ -3654,11 +4817,15 @@
 
       activeSection = null;
       closeMusicPlayer();
+      document.body.classList.remove('phone-open');
       document.getElementById('mobile-phone-back').classList.remove('is-visible');
-      document.getElementById('mobile-phone-hint').classList.remove('opacity-0');
       document.getElementById('info-modal').classList.add('translate-x-full');
       laptopScreenView = 'desktop';
-      drawLaptopDesktop();
+      if (window.innerWidth < 640) {
+        phoneReset();
+      } else {
+        drawLaptopDesktop();
+      }
       if (window.innerWidth < 640 && mobilePhoneGroup) {
         if (mobilePhoneScreen) mobilePhoneScreen.visible = false;
         gsap.to(mobilePhoneGroup.scale, {
@@ -3683,6 +4850,8 @@
       const galleryBar = document.getElementById('gallery-controls');
       galleryBar.classList.remove('opacity-100', 'pointer-events-auto', 'translate-y-0');
       galleryBar.classList.add('opacity-0', 'pointer-events-none', 'translate-y-4');
+      document.body.classList.remove('gallery-open');
+      setMobileDockActive('home');
 
       document.getElementById('instruction-hint').style.opacity = '1';
       camera.fov = window.innerWidth < 640 ? 56 : 48;
