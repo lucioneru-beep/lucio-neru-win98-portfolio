@@ -1233,10 +1233,11 @@
       });
 
       controls.addEventListener('end', () => {
-        if (!activeSection) {
+        const phoneOpen = document.body.classList.contains('phone-open');
+        if (!activeSection || phoneOpen) {
           if (autoResetTimer) clearTimeout(autoResetTimer);
           autoResetTimer = setTimeout(() => {
-            if (!activeSection) {
+            if (!activeSection || document.body.classList.contains('phone-open')) {
               resetCameraView();
             }
           }, 500);
@@ -2895,7 +2896,7 @@
       }
       // Every mobile destination now lives inside the 3D phone screen.
       openMobilePhone();
-      phoneSelect(key);
+      phoneSelect(key, 'nav:' + key);
     }
 
     function renderMobilePortfolioHub(view = 'home') {
