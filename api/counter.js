@@ -1,4 +1,4 @@
-export default async function handler(req, res) {
+module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
   res.setHeader('Pragma', 'no-cache');
   res.setHeader('Expires', '0');
@@ -21,4 +21,4 @@ export default async function handler(req, res) {
   } catch (e) {
     res.status(500).json({ count: null, error: e && e.message });
   }
-}
+};
