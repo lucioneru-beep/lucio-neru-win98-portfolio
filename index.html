@@ -709,6 +709,7 @@
     let mikuGroup = null;
     let mikuVisible = false;
     let mikuAutoHideTimer = null;
+    let mikuReturnToPhone = false;
     let tooltipEl = null;
     let tooltipTargetPos = { x: 0, y: 0 };
     let tooltipCurrentPos = { x: 0, y: 0 };
@@ -2463,6 +2464,7 @@
         resetCameraView();
         focusOnObject('poster');
       } else if (id === 'miku:summon') {
+        mikuReturnToPhone = (window.innerWidth < 768);
         phoneReset();
         resetCameraView();
         triggerSecretMiku();
@@ -4979,7 +4981,7 @@
           ease: "power2.out"
         });
         toastText.textContent = "Secret Unlocked: Hatsune Miku appeared on the desk!";
-        // Auto-hide after ~2s: shrink Miku away, then return to the default main view.
+        // Auto-hide after ~2s: shrink Miku away, then return to the previous view.
         if (mikuAutoHideTimer) clearTimeout(mikuAutoHideTimer);
         mikuAutoHideTimer = setTimeout(() => {
           if (!mikuGroup || !mikuGroup.visible) return;
@@ -4991,7 +4993,14 @@
             onComplete: () => { mikuGroup.visible = false; }
           });
           toastText.textContent = "Hatsune Miku tucked back away!";
-          resetCameraView();
+          if (mikuReturnToPhone && window.innerWidth < 768) {
+            mikuReturnToPhone = false;
+            // Return to the phone screen (normal mobile state) instead of zoomed-out desk
+            focusOnObject('laptop');
+          } else {
+            mikuReturnToPhone = false;
+            resetCameraView();
+          }
         }, 2000);
       } else {
         if (mikuAutoHideTimer) { clearTimeout(mikuAutoHideTimer); mikuAutoHideTimer = null; }
