@@ -464,17 +464,36 @@
       bottom: 0.75rem;
       z-index: 20;
       pointer-events: none;
-      opacity: 0.85;
-      transition: opacity 0.3s ease;
+      opacity: 0.9;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+      padding: 0.35rem 0.5rem;
+      border-radius: 999px;
+      background: rgba(18, 16, 15, 0.72);
+      border: 1px solid rgba(245, 158, 11, 0.25);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(12px) saturate(1.2);
+      -webkit-backdrop-filter: blur(12px) saturate(1.2);
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    #visitor-counter::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: #f59e0b;
+      box-shadow: 0 0 8px rgba(245, 158, 11, 0.7);
+      flex-shrink: 0;
     }
     #visitor-counter img {
-      height: 18px;
-      border-radius: 4px;
+      height: 16px;
+      border-radius: 3px;
       display: block;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
     }
     #visitor-counter:hover {
       opacity: 1;
+      transform: translateY(-1px);
     }
   </style>
 </head>
