@@ -682,9 +682,10 @@
               <span id="music-duration">0:00</span>
             </div>
           </div>
-          <div class="hidden items-center gap-2 text-stone-400 sm:flex">
+          <div class="flex items-center gap-2 text-stone-400">
             <span class="text-sm">♫</span>
-            <input id="music-volume" type="range" min="0" max="1" value="0.8" step="0.01" class="h-1.5 w-20 cursor-pointer accent-amber-400" aria-label="Volume">
+            <input id="music-volume" type="range" min="0" max="1" value="0.8" step="0.01" class="h-2 w-24 sm:w-40 cursor-pointer accent-amber-400 touch-manipulation" aria-label="Volume">
+            <span id="music-volume-value" class="min-w-[2.25rem] text-right text-[10px] font-bold text-stone-400">80%</span>
           </div>
         </div>
       </div>
@@ -914,6 +915,22 @@
     function setupMusicPlayer() {
       musicAudio = document.getElementById('music-audio');
       musicAudio.volume = Number(document.getElementById('music-volume').value);
+      const volumeSlider = document.getElementById('music-volume');
+      const volumeValue = document.getElementById('music-volume-value');
+      const syncVolumeLabel = () => {
+        if (volumeValue) volumeValue.textContent = Math.round(musicAudio.volume * 100) + '%';
+      };
+      syncVolumeLabel();
+      const applyVolume = (v) => {
+        const val = Number(v);
+        if (!Number.isFinite(val)) return;
+        musicAudio.volume = Math.min(1, Math.max(0, val));
+        if (volumeSlider) volumeSlider.value = musicAudio.volume;
+        syncVolumeLabel();
+      };
+      volumeSlider.addEventListener('input', (event) => applyVolume(event.target.value));
+      volumeSlider.addEventListener('change', (event) => applyVolume(event.target.value));
+      volumeSlider.addEventListener('touchend', () => applyVolume(volumeSlider.value), { passive: true });
       musicAudio.addEventListener('loadedmetadata', updateMusicDuration);
       musicAudio.addEventListener('play', updateMusicControls);
       musicAudio.addEventListener('pause', updateMusicControls);
@@ -955,9 +972,6 @@
         if (!musicAudio || !Number.isFinite(musicAudio.duration)) return;
         musicAudio.currentTime = (Number(event.target.value) / 100) * musicAudio.duration;
         updateMusicProgress();
-      });
-      document.getElementById('music-volume').addEventListener('input', (event) => {
-        musicAudio.volume = Number(event.target.value);
       });
     }
 
@@ -2376,6 +2390,20 @@
         if (app) window.open(app.url, '_blank', 'noopener,noreferrer');
       } else if (id === 'music:toggle') {
         phoneToggleMusic();
+      } else if (id === 'music:vol-down') {
+        if (musicAudio) musicAudio.volume = Math.max(0, musicAudio.volume - 0.1);
+        const s = document.getElementById('music-volume');
+        if (s && musicAudio) s.value = musicAudio.volume;
+        const v = document.getElementById('music-volume-value');
+        if (v && musicAudio) v.textContent = Math.round(musicAudio.volume * 100) + '%';
+        phoneDraw();
+      } else if (id === 'music:vol-up') {
+        if (musicAudio) musicAudio.volume = Math.min(1, musicAudio.volume + 0.1);
+        const s = document.getElementById('music-volume');
+        if (s && musicAudio) s.value = musicAudio.volume;
+        const v = document.getElementById('music-volume-value');
+        if (v && musicAudio) v.textContent = Math.round(musicAudio.volume * 100) + '%';
+        phoneDraw();
       } else if (parts[0] === 'art' && parts[1] === 'prev') {
         const i = Number(phActive().param) || 0;
         phoneStack[phoneStack.length - 1] = { view: 'art', param: (i - 1 + galleryArtworks.length) % galleryArtworks.length };
@@ -2865,6 +2893,45 @@
       ctx.fill();
       phIcon(ctx, phoneMusicPlaying ? 'pause' : 'play', bx + (phoneMusicPlaying ? 0 : 1.5), by, 18, '#1c1917');
       phAddHit('music:toggle', bx - 34, by - 34, 68, 68);
+
+      // Volume controls (tap +/-)
+      const vy = by + 52;
+      const vLabel = Math.round((musicAudio ? musicAudio.volume : 0.8) * 100) + '%';
+      phText(ctx, 'Volume', PHONE_PAD, vy + 4, 9, PHONE_UI.muted, 600);
+      // minus button
+      const vminX = PHONE_PAD + 52;
+      ctx.beginPath();
+      ctx.arc(vminX, vy, 13, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.08)';
+      ctx.fill();
+      ctx.strokeStyle = PHONE_UI.stroke;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      phText(ctx, '-', vminX, vy + 4, 14, PHONE_UI.text, 700, 'center');
+      phAddHit('music:vol-down', vminX - 16, vy - 16, 32, 32);
+      // volume bar
+      const vbarX = vminX + 22;
+      const vbarW = 150;
+      phRoundRect(ctx, vbarX, vy - 4, vbarW, 8, 4);
+      ctx.fillStyle = 'rgba(255,255,255,0.10)';
+      ctx.fill();
+      const vfill = Math.max(2, vbarW * (musicAudio ? musicAudio.volume : 0.8));
+      phRoundRect(ctx, vbarX, vy - 4, vfill, 8, 4);
+      ctx.fillStyle = PHONE_UI.amber;
+      ctx.fill();
+      phText(ctx, vLabel, vbarX + vbarW + 12, vy + 4, 9, PHONE_UI.text, 600);
+      // plus button
+      const vmaxX = vbarX + vbarW + 46;
+      ctx.beginPath();
+      ctx.arc(vmaxX, vy, 13, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.08)';
+      ctx.fill();
+      ctx.strokeStyle = PHONE_UI.stroke;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      phText(ctx, '+', vmaxX, vy + 4, 14, PHONE_UI.text, 700, 'center');
+      phAddHit('music:vol-up', vmaxX - 16, vy - 16, 32, 32);
+
 
       phText(ctx, 'Audio keeps playing while you explore', PHONE_W / 2, 470, 8, PHONE_UI.dim, 500, 'center');
     }
