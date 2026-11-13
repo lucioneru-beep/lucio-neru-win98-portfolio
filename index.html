@@ -2249,6 +2249,7 @@
     }
 
     function openMobilePhone() {
+      if (autoResetTimer) { clearTimeout(autoResetTimer); autoResetTimer = null; }
       focusOnObject('laptop');
       phoneReset();
     }
