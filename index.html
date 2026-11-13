@@ -1150,7 +1150,10 @@
               <a href="https://github.com/lucioneru-beep" target="_blank" rel="noreferrer" class="text-teal-300 hover:text-teal-200 underline underline-offset-2">GitHub ↗</a>
             </div>
 
-            <form id="contact-form" action="mailto:lucioneru@gmail.com" method="post" enctype="text/plain" onsubmit="handleContactSubmit(event)" class="space-y-3.5">
+            <form id="contact-form" class="space-y-3.5" onsubmit="handleContactSubmit(event)">
+              <input type="hidden" name="_subject" value="Portfolio inquiry" />
+              <input type="hidden" name="_captcha" value="false" />
+              <input type="hidden" name="_template" value="table" />
               <div>
                 <label class="block text-xs font-medium text-stone-400 mb-1">Your Name</label>
                 <input type="text" name="name" required placeholder="Your name" class="w-full px-3.5 py-2 rounded-xl bg-stone-800/80 border border-stone-700 text-sm text-white focus:outline-none focus:border-teal-400" />
@@ -1160,13 +1163,39 @@
                 <input type="email" name="email" required placeholder="you@example.com" class="w-full px-3.5 py-2 rounded-xl bg-stone-800/80 border border-stone-700 text-sm text-white focus:outline-none focus:border-teal-400" />
               </div>
               <div>
+                <label class="block text-xs font-medium text-stone-400 mb-1">Inquiry Type</label>
+                <select name="inquiry_type" class="w-full px-3.5 py-2 rounded-xl bg-stone-800/80 border border-stone-700 text-sm text-white focus:outline-none focus:border-teal-400">
+                  <option value="Freelance project">Freelance project</option>
+                  <option value="Commission">Commission</option>
+                  <option value="Full-time role">Full-time role</option>
+                  <option value="Collaboration">Collaboration</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+              <div>
                 <label class="block text-xs font-medium text-stone-400 mb-1">Message</label>
                 <textarea name="message" rows="3" required placeholder="Describe your project, role, or commission..." class="w-full px-3.5 py-2 rounded-xl bg-stone-800/80 border border-stone-700 text-sm text-white focus:outline-none focus:border-teal-400"></textarea>
               </div>
-              <button type="submit" class="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold text-sm transition-colors shadow-lg">
+              <button type="submit" id="contact-submit-btn" class="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-sm transition-colors shadow-lg">
                 Send Message
               </button>
             </form>
+
+            <!-- Social / contact options -->
+            <div class="pt-2">
+              <p class="text-[10px] font-bold uppercase tracking-[0.18em] text-stone-500 mb-2">Or reach me directly</p>
+              <div class="flex flex-wrap gap-2">
+                <a href="mailto:lucioneru@gmail.com" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-stone-800/70 border border-stone-700 hover:border-teal-400/60 text-xs text-stone-200 hover:text-teal-200 transition-colors">
+                  <span>✉</span> Email
+                </a>
+                <a href="https://github.com/lucioneru-beep" target="_blank" rel="noreferrer" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-stone-800/70 border border-stone-700 hover:border-teal-400/60 text-xs text-stone-200 hover:text-teal-200 transition-colors">
+                  <span>⌥</span> GitHub
+                </a>
+                <a href="https://vgen.co/NeruNemuTeto" target="_blank" rel="noreferrer" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-stone-800/70 border border-stone-700 hover:border-teal-400/60 text-xs text-stone-200 hover:text-teal-200 transition-colors">
+                  <span>✦</span> VGen
+                </a>
+              </div>
+            </div>
 
             <div id="contact-success" class="hidden p-4 rounded-xl bg-teal-950/70 border border-teal-500/40 text-center space-y-1">
               <p class="text-sm font-bold text-teal-300">Inquiry Ready!</p>
@@ -5169,17 +5198,34 @@
     }
 
     // --- Contact Form Submission Handler ---
-    function handleContactSubmit(event) {
+    async function handleContactSubmit(event) {
       event.preventDefault();
       const form = event.target;
-      const formData = new FormData(form);
-      const subject = encodeURIComponent(`Portfolio inquiry from ${formData.get('name')}`);
-      const body = encodeURIComponent(
-        `Name: ${formData.get('name')}\nEmail: ${formData.get('email')}\n\n${formData.get('message')}`
-      );
-      window.location.href = `mailto:lucioneru@gmail.com?subject=${subject}&body=${body}`;
-      document.getElementById('contact-form').classList.add('hidden');
-      document.getElementById('contact-success').classList.remove('hidden');
+      const btn = document.getElementById('contact-submit-btn');
+      const success = document.getElementById('contact-success');
+      if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
+      try {
+        const formData = new FormData(form);
+        const payload = {};
+        formData.forEach((v, k) => { payload[k] = v; });
+        const res = await fetch('https://formsubmit.co/ajax/lucioneru@gmail.com', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || (data && data.success === 'false')) throw new Error(data.message || 'Send failed');
+        form.classList.add('hidden');
+        if (success) {
+          success.classList.remove('hidden');
+          const p = success.querySelector('p:last-child');
+          if (p) p.textContent = 'Your message has been sent. I will reply to your email shortly.';
+        }
+      } catch (err) {
+        console.error('Contact form failed:', err);
+        if (btn) { btn.disabled = false; btn.textContent = 'Send Message'; }
+        alert('Could not send the message right now. Please email lucioneru@gmail.com directly.');
+      }
     }
 
     // --- Responsive Window Resize Handler ---
