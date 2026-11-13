@@ -4768,16 +4768,27 @@
 
         const currentArt = galleryArtworks[currentGalleryIndex];
         const targetCamZ = currentArt && currentArt.orientation === 'Horizontal' ? 0.85 : 0.62;
+        const galleryY = window.innerWidth < 768 ? 2.15 : 2.55;
+        if (window.innerWidth < 768 && window.gsap && window.gsap.killTweensOf) {
+          gsap.killTweensOf(camera.position);
+          gsap.killTweensOf(controls.target);
+          controls.minDistance = 0.25;
+          controls.maxDistance = 5;
+          controls.minPolarAngle = 0;
+          controls.maxPolarAngle = Math.PI;
+          controls.minAzimuthAngle = -Math.PI;
+          controls.maxAzimuthAngle = Math.PI;
+        }
         gsap.to(camera.position, {
           x: 0,
-          y: 2.55,
+          y: galleryY,
           z: targetCamZ,
           duration: 1.05,
           ease: "power3.inOut"
         });
         gsap.to(controls.target, {
           x: 0,
-          y: 2.55,
+          y: galleryY,
           z: -1.57,
           duration: 1.05,
           ease: "power3.inOut"
@@ -4789,6 +4800,15 @@
         modal.classList.add('translate-x-full');
         laptopScreenView = 'desktop';
         document.body.classList.remove('gallery-open');
+        // Kill any in-flight tweens before starting the open sequence so the
+        // phone zoom-in eases smoothly from its current pose instead of cutting.
+        if (window.gsap && window.gsap.killTweensOf) {
+          gsap.killTweensOf(camera.position);
+          gsap.killTweensOf(controls.target);
+          gsap.killTweensOf(mobilePhoneGroup.scale);
+          gsap.killTweensOf(mobilePhoneGroup.rotation);
+          gsap.killTweensOf(mobilePhoneGroup.position);
+        }
         if (window.innerWidth < 768) {
           document.body.classList.add('phone-open');
           phoneReset();
@@ -4824,15 +4844,6 @@
           });
         } else {
           drawLaptopDesktop();
-        }
-        // Kill any in-flight tweens before starting the open sequence so the
-        // phone zoom-in eases smoothly from its current pose instead of cutting.
-        if (window.gsap && window.gsap.killTweensOf) {
-          gsap.killTweensOf(camera.position);
-          gsap.killTweensOf(controls.target);
-          gsap.killTweensOf(mobilePhoneGroup.scale);
-          gsap.killTweensOf(mobilePhoneGroup.rotation);
-          gsap.killTweensOf(mobilePhoneGroup.position);
         }
         gsap.to(camera.position, {
           x: 0,
