@@ -4446,6 +4446,14 @@
           gsap.killTweensOf(camera.position);
           gsap.killTweensOf(controls.target);
         }
+        if (window.innerWidth < 768) {
+          controls.minDistance = 0.25;
+          controls.maxDistance = 5;
+          controls.minPolarAngle = 0;
+          controls.maxPolarAngle = Math.PI;
+          controls.minAzimuthAngle = -Math.PI;
+          controls.maxAzimuthAngle = Math.PI;
+        }
         // Frame the camera on Miku so the summoned figure stays inside the view.
         controls.target.set(0.72, 1.05, 0.25);
         camera.position.set(0, 1.6, 2.05);
@@ -4487,6 +4495,14 @@
           }
         });
         toastText.textContent = "Hatsune Miku tucked back away!";
+        if (window.innerWidth < 768) {
+          controls.minDistance = 2.65;
+          controls.maxDistance = 3.45;
+          controls.minPolarAngle = 1.12;
+          controls.maxPolarAngle = 1.82;
+          controls.minAzimuthAngle = -0.32;
+          controls.maxAzimuthAngle = 0.32;
+        }
       }
 
       toast.classList.remove('opacity-0', '-translate-y-2');
@@ -4780,6 +4796,15 @@
           if (mobilePhoneScreen) mobilePhoneScreen.visible = true;
           camera.fov = 42;
           camera.updateProjectionMatrix();
+          // Relax OrbitControls limits so the camera can actually reach the
+          // phone framing (default room minDistance 2.65 would otherwise clamp
+          // the close-up zoom and make it pop).
+          controls.minDistance = 0.25;
+          controls.maxDistance = 5;
+          controls.minPolarAngle = 0;
+          controls.maxPolarAngle = Math.PI;
+          controls.minAzimuthAngle = -Math.PI;
+          controls.maxAzimuthAngle = Math.PI;
           gsap.to(mobilePhoneGroup.scale, {
             x: 0.82,
             y: 0.82,
@@ -4799,6 +4824,15 @@
           });
         } else {
           drawLaptopDesktop();
+        }
+        // Kill any in-flight tweens before starting the open sequence so the
+        // phone zoom-in eases smoothly from its current pose instead of cutting.
+        if (window.gsap && window.gsap.killTweensOf) {
+          gsap.killTweensOf(camera.position);
+          gsap.killTweensOf(controls.target);
+          gsap.killTweensOf(mobilePhoneGroup.scale);
+          gsap.killTweensOf(mobilePhoneGroup.rotation);
+          gsap.killTweensOf(mobilePhoneGroup.position);
         }
         gsap.to(camera.position, {
           x: 0,
@@ -4917,6 +4951,14 @@
       setMobileDockActive('home');
 
       document.getElementById('instruction-hint').style.opacity = '1';
+      if (window.innerWidth < 768) {
+        controls.minDistance = 2.65;
+        controls.maxDistance = 3.45;
+        controls.minPolarAngle = 1.12;
+        controls.maxPolarAngle = 1.82;
+        controls.minAzimuthAngle = -0.32;
+        controls.maxAzimuthAngle = 0.32;
+      }
       camera.fov = window.innerWidth < 768 ? 56 : 48;
       camera.updateProjectionMatrix();
 
