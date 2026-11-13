@@ -3065,19 +3065,19 @@
         ['nav:gallery', 'image', 'Art Gallery', '8 illustrations', PHONE_UI.rose],
         ['open:miku', 'sparkle', 'Secret Guest', 'Hatsune Miku', PHONE_UI.teal]
       ];
-      let y = 84;
+      let y = 82;
       rows.forEach((row) => {
-        phPanel(ctx, PHONE_PAD, y, 288, 58, { radius: 14, focused: phHover(row[0]) });
-        phPanel(ctx, PHONE_PAD + 12, y + 13, 32, 32, { radius: 10, fill: 'rgba(255,255,255,0.05)', stroke: null });
-        phIcon(ctx, row[1], PHONE_PAD + 28, y + 29, 16, row[4]);
-        phText(ctx, row[2], PHONE_PAD + 54, y + 25, 12, PHONE_UI.text, 600);
-        phText(ctx, row[3], PHONE_PAD + 54, y + 40, 9, PHONE_UI.dim, 400);
-        phIcon(ctx, 'chevron', PHONE_PAD + 270, y + 29, 12, PHONE_UI.dim);
-        phAddHit(row[0], PHONE_PAD, y, 288, 58);
-        y += 66;
+        phPanel(ctx, PHONE_PAD, y, 288, 52, { radius: 14, focused: phHover(row[0]) });
+        phPanel(ctx, PHONE_PAD + 12, y + 12, 28, 28, { radius: 9, fill: 'rgba(255,255,255,0.05)', stroke: null });
+        phIcon(ctx, row[1], PHONE_PAD + 26, y + 26, 14, row[4]);
+        phText(ctx, row[2], PHONE_PAD + 50, y + 23, 11.5, PHONE_UI.text, 600);
+        phText(ctx, row[3], PHONE_PAD + 50, y + 36, 8.5, PHONE_UI.dim, 400);
+        phIcon(ctx, 'chevron', PHONE_PAD + 270, y + 26, 11, PHONE_UI.dim);
+        phAddHit(row[0], PHONE_PAD, y, 288, 52);
+        y += 56;
       });
 
-      phText(ctx, 'LUCIO NERU · PORTFOLIO OS', PHONE_W / 2, 456, 7.5, PHONE_UI.dim, 700, 'center');
+      phText(ctx, 'LUCIO NERU · PORTFOLIO OS', PHONE_W / 2, 486, 7.5, PHONE_UI.dim, 700, 'center');
     }
 
     /* ---------- renderer ---------- */
